@@ -11,7 +11,7 @@ Chart values block: `services.platformServices` in `octo-helm-core/src/octo-mesh
 
 ## CI / CD
 
-Root-level `azure-pipelines.yml` follows the Phase 4a Layer-2 pattern: pulls shared templates from `octo-pipeline-templates@tpl-v1.11.0` (includes the .NET runtime check of the final image stage, minimum 10.0.13; the Octo package-set checks; and the CK intermediate-version sync), builds + tests + pushes Docker image (private always, public on release tag), tags `:main-latest` on main. No Helm chart (the chart lives in `octo-helm-core`).
+Root-level `azure-pipelines.yml` follows the Phase 4a Layer-2 pattern: pulls shared templates from `octo-pipeline-templates@tpl-v1.15.0` (includes the .NET runtime check of the final image stage, minimum 10.0.13; the Octo package-set checks; and the CK intermediate-version sync), builds + tests + pushes Docker image (private always, public on release tag), tags `:main-latest` on main. No Helm chart (the chart lives in `octo-helm-core`).
 
 Since Phase 4 the pipeline also **publishes the `System.UI` CK library + catalog** (moved from the retired `octo-frontend-admin-panel`):
 - the shared `validate-and-publish-ck-versions` step publishes it after the tests — `main` to the private catalog, `r*` tags to the private **and** the public one, never replacing a published version. The `Build` step passes `/p:OctoPublishCkModel=false`: it compiles the model and publishes it nowhere;
@@ -23,7 +23,7 @@ This is what lets `octo-documentation`'s `collect-docs.yml` harvester pick up th
 
 A merge to `main` publishes `System.UI` to the private CK catalog automatically (default since 2026-11-10). The pipeline
 parameter `publishSystemCkModels` (boolean, **default true**; the gate was introduced as default false) feeds
-`publishOnMain` of `validate-and-publish-ck-versions.yml` (`tpl-v1.8.0` and later; pinned: `tpl-v1.11.0`). ValidateVersion, the schema compile and the cascade check
+`publishOnMain` of `validate-and-publish-ck-versions.yml` (`tpl-v1.8.0` and later; pinned: `tpl-v1.15.0`). ValidateVersion, the schema compile and the cascade check
 run on every build and refuse a breaking change declared as minor; an already-published version is a no-op. Default true because CK v2
 range retention and the completed re-pin removed the exact-pin breakage that motivated default false.
 
