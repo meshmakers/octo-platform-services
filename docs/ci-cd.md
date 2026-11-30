@@ -1,3 +1,7 @@
+---
+description: Helm deployment of the service, the CI pipeline and the automatic publishing of the System.UI CK model from main.
+applies_to: azure-pipelines.yml, src/PlatformServices/Dockerfile
+---
 
 # Deployment and CI / CD
 
