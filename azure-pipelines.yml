@@ -77,6 +77,8 @@ trigger:
 variables:
   - group: ApiKeys-mm-cloud
   - group: OctoDefault
+  - name: OctoAgentDocsMode
+    value: enforce
   - name: solutionFile
     value: 'Octo.PlatformServices.sln'
   - name: artifactsFrameworkVersion
