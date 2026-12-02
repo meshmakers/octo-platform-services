@@ -1,4 +1,5 @@
 using FakeItEasy;
+using Microsoft.Extensions.Logging.Abstractions;
 using Meshmakers.Octo.Backend.PlatformServices.Services;
 using Meshmakers.Octo.Runtime.Contracts.MongoDb.TenantLifecycle;
 using Xunit;
@@ -19,7 +20,7 @@ public class SystemFilesOnlyTenantSetupRetryStoreTests
     {
         A.CallTo(() => _inner.ListAsync(A<string?>._, A<CancellationToken>._))
             .Returns(Task.FromResult<IReadOnlyList<TenantSetupRetryRecord>>([]));
-        _store = new SystemFilesOnlyTenantSetupRetryStore(_inner);
+        _store = new SystemFilesOnlyTenantSetupRetryStore(_inner, NullLogger.Instance);
     }
 
     [Fact]
@@ -54,14 +55,68 @@ public class SystemFilesOnlyTenantSetupRetryStoreTests
     }
 
     [Fact]
-    public async Task OtherFailure_OfATenantAlreadyInTheQueue_IsRecordedSoTheAttemptIsCounted()
+    public async Task AnyFailure_OfAClaimedScheduledRetry_IsCounted()
     {
-        A.CallTo(() => _inner.ListAsync(Service, A<CancellationToken>._)).Returns(Task.FromResult<IReadOnlyList<TenantSetupRetryRecord>>(
-            [new TenantSetupRetryRecord { ServiceId = Service, TenantId = "t4" }]));
+        QueueTenant("t4");
+        await ClaimAsync("t4");
 
         await _store.RecordFailureAsync(Service, "t4", "another error", TestContext.Current.CancellationToken);
 
         A.CallTo(() => _inner.RecordFailureAsync(Service, "t4", "another error", A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task FilesFailure_FromALifecycleEvent_OfATenantAlreadyInTheQueue_IsNotCounted()
+    {
+        QueueTenant("t6");
+        SystemFilesOnlyTenantSetupRetryStore.MarkFilesFailure("t6");
+        var error = new SystemFilesSetupException("t6", "boom").Message;
+
+        await _store.RecordFailureAsync(Service, "t6", error, TestContext.Current.CancellationToken);
+
+        A.CallTo(() => _inner.RecordFailureAsync(A<string>._, A<string>._, A<string>._, A<CancellationToken>._))
+            .MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task OnlyTheFirstFailureAfterAClaim_CountsAsTheScheduledRetry()
+    {
+        QueueTenant("t7");
+        await ClaimAsync("t7");
+
+        await _store.RecordFailureAsync(Service, "t7", "retry failed", TestContext.Current.CancellationToken);
+        await _store.RecordFailureAsync(Service, "t7", "event failed", TestContext.Current.CancellationToken);
+
+        A.CallTo(() => _inner.RecordFailureAsync(Service, "t7", "retry failed", A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _inner.RecordFailureAsync(Service, "t7", "event failed", A<CancellationToken>._)).MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task ReleasedOrClearedClaim_NoLongerCountsALaterEventFailure()
+    {
+        QueueTenant("t8");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await ClaimAsync("t8");
+        await _store.ReleaseLeaseAsync(Service, "t8", "owner", cancellationToken);
+        await _store.RecordFailureAsync(Service, "t8", "after release", cancellationToken);
+        await ClaimAsync("t8");
+        await _store.ClearAsync(Service, "t8", cancellationToken);
+        await _store.RecordFailureAsync(Service, "t8", "after clear", cancellationToken);
+
+        A.CallTo(() => _inner.RecordFailureAsync(A<string>._, A<string>._, A<string>._, A<CancellationToken>._))
+            .MustNotHaveHappened();
+    }
+
+    private void QueueTenant(string tenantId) =>
+        A.CallTo(() => _inner.ListAsync(Service, A<CancellationToken>._)).Returns(Task.FromResult<IReadOnlyList<TenantSetupRetryRecord>>(
+            [new TenantSetupRetryRecord { ServiceId = Service, TenantId = tenantId }]));
+
+    private async Task ClaimAsync(string tenantId)
+    {
+        A.CallTo(() => _inner.TryClaimAsync(Service, "owner", A<TimeSpan>._, A<TimeSpan>._, 10, A<CancellationToken>._))
+            .Returns(Task.FromResult<TenantSetupRetryRecord?>(new TenantSetupRetryRecord { ServiceId = Service, TenantId = tenantId }));
+        await _store.TryClaimAsync(Service, "owner", TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(60), 10,
+            TestContext.Current.CancellationToken);
     }
 
     [Fact]

@@ -57,7 +57,7 @@ internal sealed class DefaultConfigurationCreatorService : DefaultConfigurationC
         // AB#6480: the durable setup-retry queue retries a tenant whose System.Files setup failed (the setup throws). Only
         // those: the wrapper keeps every other setup failure (System.UI, TenantMode) out of the queue, as before.
         : base(logger, blueprintService, embeddedBlueprintSources,
-            new SystemFilesOnlyTenantSetupRetryStore(tenantSetupRetryStore))
+            new SystemFilesOnlyTenantSetupRetryStore(tenantSetupRetryStore, logger))
     {
         _defaultFilesRootService = defaultFilesRootService;
         _logger = logger;
