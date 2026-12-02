@@ -57,10 +57,12 @@ into every tenant and creates its default root `Files`. asset-repo and report-se
   retry - a tenant lifecycle event (`PosCreate` / `PosUpdate`), a cold start or the base's in-memory retry - is **not** counted
   and does not move the record's last attempt, so an event-heavy tenant keeps the 60 s cadence and reaches the 10 attempts
   only after 9 scheduled retries (about 9-14 minutes with the 30 s tick), not within seconds. Such a failure is logged at
-  Information ("... not counted as a retry attempt"); a counted one at Warning with the attempt, the maximum and the interval.
-  A successful setup from any path (event, retry, restart) still clears the record. The claim marker lives in the wrapper
-  instance that claimed (the retry loop runs claim and setup on the same instance) and is dropped by the counted failure,
-  `ClearAsync`, `ClearAllForTenantAsync` and `ReleaseLeaseAsync`.
+  Information ("... not counted as a retry attempt"); a counted one at Warning with the attempt, the maximum and the interval,
+  and the last one at Error ("... has reached its maximum and waits for an operator ..."). A successful setup from any path
+  (event, retry, restart) still clears the record. The claim marker lives in the wrapper instance that claimed (the retry loop
+  resolves a new transient creator per tick and runs claim and setup on it) and is dropped by the counted failure,
+  `ClearAsync`, `ClearAllForTenantAsync` and `ReleaseLeaseAsync`; a claimed setup that returns early (tenant already in
+  handling, delete in progress) leaves it on that instance, which is discarded after the tick.
 - **The other steps are not blocked.** In `SetupTenantAsync` the Files failure is caught, the System.UI/TenantMode blueprint
   apply still runs, and the failure is thrown last. Both paths are real: `DeferTenantStart` is a per-instance flag, set true only on the instance of
   `DefaultConfigurationInitializationService` (cold start; never reset - only the Standardized base resets it) while

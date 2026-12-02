@@ -40,10 +40,20 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
         if (_claimedRetries.TryRemove(tenantId, out var claimedRetry))
         {
             await inner.RecordFailureAsync(serviceId, tenantId, error, cancellationToken).ConfigureAwait(false);
+            var attempt = claimedRetry.AttemptsBefore + 1;
+            if (attempt >= claimedRetry.MaxAttempts)
+            {
+                _logger.LogError(
+                    "Scheduled setup retry of tenant '{TenantId}' failed: attempt {Attempt} of {MaxAttempts}, the retry " +
+                    "record has reached its maximum and waits for an operator or a successful setup (tenant event, restart)",
+                    tenantId, attempt, claimedRetry.MaxAttempts);
+                return;
+            }
+
             _logger.LogWarning(
-                "Scheduled setup retry of tenant '{TenantId}' failed: attempt {Attempt} of {MaxAttempts}, the next scheduled " +
-                "retry not before {RetryInterval}. Only scheduled retries count; failures from tenant lifecycle events do not",
-                tenantId, claimedRetry.AttemptsBefore + 1, claimedRetry.MaxAttempts, claimedRetry.RetryInterval);
+                "Scheduled setup retry of tenant '{TenantId}' failed: attempt {Attempt} of {MaxAttempts}, retry interval " +
+                "{RetryInterval}. Only scheduled retries count; failures from tenant lifecycle events do not",
+                tenantId, attempt, claimedRetry.MaxAttempts, claimedRetry.RetryInterval);
             return;
         }
 

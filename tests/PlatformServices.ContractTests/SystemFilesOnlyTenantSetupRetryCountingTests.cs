@@ -74,15 +74,20 @@ public class SystemFilesOnlyTenantSetupRetryCountingTests
     }
 
     [Fact]
-    public async Task FixedCause_TheNextSuccessfulSetupClearsTheRecord()
+    public async Task ClearOfASuccessfulSetup_RemovesTheRecord_AndALaterFailureStartsAtAttemptOne()
     {
         await FailFilesSetupAsync();
-        _durableStore.UtcNow += TimeSpan.FromSeconds(1);
-        await FailFilesSetupAsync();
+        _durableStore.UtcNow += RetryInterval + RetryTick;
+        await _store.TryClaimAsync(Service, LeaseOwner, LeaseDuration, RetryInterval, MaxAttempts,
+            TestContext.Current.CancellationToken);
 
         await _store.ClearAsync(Service, Tenant, TestContext.Current.CancellationToken);
-
         Assert.Null(_durableStore.Get(Service, Tenant));
+
+        _durableStore.UtcNow += TimeSpan.FromSeconds(1);
+        await FailFilesSetupAsync();
+        await FailFilesSetupAsync();
+        Assert.Equal(1, _durableStore.Get(Service, Tenant)!.AttemptCount);
     }
 
     private async Task<bool> RunScheduledRetryAsync()
