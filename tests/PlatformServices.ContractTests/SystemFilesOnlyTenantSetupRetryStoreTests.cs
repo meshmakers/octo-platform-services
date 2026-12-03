@@ -143,9 +143,9 @@ public class SystemFilesOnlyTenantSetupRetryStoreTests
         await storeWithRecordingLogger.RecordFailureAsync(Service, "t12", "Blueprint System.UI.TenantCockpit failed",
             TestContext.Current.CancellationToken);
 
-        var filesWarning = Assert.Single(recordingLogger.Warnings, warning => warning.Contains("'t11'"));
+        var filesWarning = Assert.Single(recordingLogger.Warnings, warning => warning.StartsWith("Reading the setup retry queue for tenant 't11'", StringComparison.Ordinal));
         Assert.Contains("System.Files failure is recorded anyway", filesWarning);
-        var otherWarning = Assert.Single(recordingLogger.Warnings, warning => warning.Contains("'t12'"));
+        var otherWarning = Assert.Single(recordingLogger.Warnings, warning => warning.StartsWith("Reading the setup retry queue for tenant 't12'", StringComparison.Ordinal));
         Assert.Contains("not a System.Files failure and is not recorded", otherWarning);
         Assert.DoesNotContain("recorded anyway", otherWarning);
     }
