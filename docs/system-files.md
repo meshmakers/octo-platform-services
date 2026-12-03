@@ -47,10 +47,29 @@ into every tenant and creates its default root `Files`. asset-repo and report-se
 - **Only System.Files failures are retried.** The base records *every* exception of `SetupTenantAsync` in the store it gets, so
   the creator passes a `SystemFilesOnlyTenantSetupRetryStore` wrapper: `RecordFailureAsync` is forwarded for a System.Files
   failure (typed marker set right before the `SystemFilesSetupException` is thrown; the exception's message prefix as fallback)
-  and for a tenant that is already queued (a retry in progress still counts its attempt and releases the lease); claim, clear,
+  and for a scheduled retry it claimed (the retry counts its attempt and releases the lease, see below); claim, clear,
   release and list are forwarded unchanged. Not retried, exactly as before: System.UI / TenantMode blueprint failures and every
   other setup error (logged, thrown, picked up by the next event or restart). Bounds of the retry: first tick 30 s after start,
   tick every 30 s, 60 s between attempts per tenant, 10 attempts, then the entry waits for an operator.
+- **What counts as an attempt.** Only two failures increment the record: the first System.Files failure of a tenant that is
+  not queued yet (attempt 1) and the failure of a **scheduled retry** - a setup the wrapper's `TryClaimAsync` claimed for the
+  durable retry loop (whatever its cause; the record also releases the lease). A failure of a queued tenant outside a claimed
+  retry - a tenant lifecycle event (`PosCreate` / `PosUpdate`), a cold start or the base's in-memory retry - is **not** counted
+  and does not move the record's last attempt, so an event-heavy tenant keeps the 60 s cadence and reaches the 10 attempts
+  only after 9 scheduled retries (about 9-14 minutes with the 30 s tick), not within seconds. Such a failure is logged at
+  Information ("... not counted as a retry attempt"); a counted one at Warning with the attempt, the maximum and the interval,
+  and the last one at Error ("... has reached its maximum and waits for an operator ..."). A successful setup from any path
+  (event, retry, restart) still clears the record. Whether a tenant is queued is read from the store; when that read fails, a
+  System.Files failure is recorded anyway (logged at Warning): losing the first failure would leave the tenant without a
+  scheduled retry, while an already queued tenant at worst counts one extra attempt; any other failure is not recorded, and
+  its Warning says so. A cancellation of the caller during that read is passed on and records nothing. The claim marker lives in the wrapper instance that claimed (the retry loop
+  resolves a new transient creator per tick and runs claim and setup on it) and is dropped by the counted failure,
+  `ClearAsync`, `ClearAllForTenantAsync` and `ReleaseLeaseAsync`; a claimed setup that returns early (tenant already in
+  handling, delete in progress) leaves it on that instance, which is discarded after the tick. Such a claim keeps its lease
+  (5 minutes) and the event's own failure does not release it, so when a scheduled retry collides with an event-driven
+  setup of the same tenant, the next scheduled attempt can slip from 60 s to up to 5 minutes; events still run the setup
+  meanwhile, and a success clears the record. The tests drive claim and failure on one wrapper instance; that the base
+  runs both on one instance per tick (`RetryDurableSetupsAsync` in octo-common-services) is an assumption they do not check.
 - **The other steps are not blocked.** In `SetupTenantAsync` the Files failure is caught, the System.UI/TenantMode blueprint
   apply still runs, and the failure is thrown last. Both paths are real: `DeferTenantStart` is a per-instance flag, set true only on the instance of
   `DefaultConfigurationInitializationService` (cold start; never reset - only the Standardized base resets it) while
