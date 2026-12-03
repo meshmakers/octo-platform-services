@@ -57,7 +57,8 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
             return;
         }
 
-        if (await IsQueuedAsync(serviceId, tenantId, cancellationToken).ConfigureAwait(false))
+        var isQueued = await TryReadIsQueuedAsync(serviceId, tenantId, cancellationToken).ConfigureAwait(false);
+        if (isQueued == true)
         {
             _logger.LogInformation(
                 "Setup of tenant '{TenantId}' failed outside a scheduled retry while the tenant waits in the setup retry " +
@@ -74,9 +75,21 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
         }
     }
 
-    private async Task<bool> IsQueuedAsync(string serviceId, string tenantId, CancellationToken cancellationToken) =>
-        (await inner.ListAsync(serviceId, cancellationToken).ConfigureAwait(false))
-        .Any(r => string.Equals(r.TenantId, tenantId, StringComparison.OrdinalIgnoreCase));
+    private async Task<bool?> TryReadIsQueuedAsync(string serviceId, string tenantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var queuedRecords = await inner.ListAsync(serviceId, cancellationToken).ConfigureAwait(false);
+            return queuedRecords.Any(record => string.Equals(record.TenantId, tenantId, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception,
+                "Reading the setup retry queue for tenant '{TenantId}' failed; a System.Files failure is recorded anyway, " +
+                "so it may count one extra attempt for a tenant that is already queued", tenantId);
+            return null;
+        }
+    }
 
     /// <inheritdoc />
     public Task ClearAsync(string serviceId, string tenantId, CancellationToken cancellationToken = default)

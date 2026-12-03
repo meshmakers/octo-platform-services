@@ -107,6 +107,33 @@ public class SystemFilesOnlyTenantSetupRetryStoreTests
             .MustNotHaveHappened();
     }
 
+    [Fact]
+    public async Task FirstFilesFailure_WhenTheQueueReadFails_IsStillRecorded()
+    {
+        FailQueueRead();
+        var error = new SystemFilesSetupException("t9", "boom").Message;
+
+        await _store.RecordFailureAsync(Service, "t9", error, TestContext.Current.CancellationToken);
+
+        A.CallTo(() => _inner.RecordFailureAsync(Service, "t9", error, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task OtherFailure_WhenTheQueueReadFails_IsNotRecordedAndDoesNotThrow()
+    {
+        FailQueueRead();
+
+        await _store.RecordFailureAsync(Service, "t10", "Blueprint System.UI.TenantCockpit failed",
+            TestContext.Current.CancellationToken);
+
+        A.CallTo(() => _inner.RecordFailureAsync(A<string>._, A<string>._, A<string>._, A<CancellationToken>._))
+            .MustNotHaveHappened();
+    }
+
+    private void FailQueueRead() =>
+        A.CallTo(() => _inner.ListAsync(Service, A<CancellationToken>._))
+            .ThrowsAsync(new TimeoutException("queue read timed out"));
+
     private void QueueTenant(string tenantId) =>
         A.CallTo(() => _inner.ListAsync(Service, A<CancellationToken>._)).Returns(Task.FromResult<IReadOnlyList<TenantSetupRetryRecord>>(
             [new TenantSetupRetryRecord { ServiceId = Service, TenantId = tenantId }]));

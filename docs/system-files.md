@@ -59,7 +59,9 @@ into every tenant and creates its default root `Files`. asset-repo and report-se
   only after 9 scheduled retries (about 9-14 minutes with the 30 s tick), not within seconds. Such a failure is logged at
   Information ("... not counted as a retry attempt"); a counted one at Warning with the attempt, the maximum and the interval,
   and the last one at Error ("... has reached its maximum and waits for an operator ..."). A successful setup from any path
-  (event, retry, restart) still clears the record. The claim marker lives in the wrapper instance that claimed (the retry loop
+  (event, retry, restart) still clears the record. Whether a tenant is queued is read from the store; when that read fails, a
+  System.Files failure is recorded anyway (logged at Warning): losing the first failure would leave the tenant without a
+  scheduled retry, while an already queued tenant at worst counts one extra attempt. The claim marker lives in the wrapper instance that claimed (the retry loop
   resolves a new transient creator per tick and runs claim and setup on it) and is dropped by the counted failure,
   `ClearAsync`, `ClearAllForTenantAsync` and `ReleaseLeaseAsync`; a claimed setup that returns early (tenant already in
   handling, delete in progress) leaves it on that instance, which is discarded after the tick.
