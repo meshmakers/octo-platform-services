@@ -57,7 +57,7 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
             return;
         }
 
-        var isQueued = await TryReadIsQueuedAsync(serviceId, tenantId, cancellationToken).ConfigureAwait(false);
+        var isQueued = await TryReadIsQueuedAsync(serviceId, tenantId, isFilesFailure, cancellationToken).ConfigureAwait(false);
         if (isQueued == true)
         {
             _logger.LogInformation(
@@ -75,7 +75,8 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
         }
     }
 
-    private async Task<bool?> TryReadIsQueuedAsync(string serviceId, string tenantId, CancellationToken cancellationToken)
+    private async Task<bool?> TryReadIsQueuedAsync(string serviceId, string tenantId, bool isFilesFailure,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -84,9 +85,19 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            _logger.LogWarning(exception,
-                "Reading the setup retry queue for tenant '{TenantId}' failed; a System.Files failure is recorded anyway, " +
-                "so it may count one extra attempt for a tenant that is already queued", tenantId);
+            if (isFilesFailure)
+            {
+                _logger.LogWarning(exception,
+                    "Reading the setup retry queue for tenant '{TenantId}' failed; the System.Files failure is recorded " +
+                    "anyway, so it may count one extra attempt for a tenant that is already queued", tenantId);
+            }
+            else
+            {
+                _logger.LogWarning(exception,
+                    "Reading the setup retry queue for tenant '{TenantId}' failed; the failure is not a System.Files " +
+                    "failure and is not recorded", tenantId);
+            }
+
             return null;
         }
     }

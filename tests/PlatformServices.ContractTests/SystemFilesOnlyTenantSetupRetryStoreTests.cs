@@ -1,4 +1,5 @@
 using FakeItEasy;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Meshmakers.Octo.Backend.PlatformServices.Services;
 using Meshmakers.Octo.Runtime.Contracts.MongoDb.TenantLifecycle;
@@ -128,6 +129,59 @@ public class SystemFilesOnlyTenantSetupRetryStoreTests
 
         A.CallTo(() => _inner.RecordFailureAsync(A<string>._, A<string>._, A<string>._, A<CancellationToken>._))
             .MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task QueueReadFailure_WarningSaysWhetherTheFailureIsRecorded()
+    {
+        FailQueueRead();
+        var recordingLogger = new RecordingLogger();
+        var storeWithRecordingLogger = new SystemFilesOnlyTenantSetupRetryStore(_inner, recordingLogger);
+        var filesError = new SystemFilesSetupException("t11", "boom").Message;
+
+        await storeWithRecordingLogger.RecordFailureAsync(Service, "t11", filesError, TestContext.Current.CancellationToken);
+        await storeWithRecordingLogger.RecordFailureAsync(Service, "t12", "Blueprint System.UI.TenantCockpit failed",
+            TestContext.Current.CancellationToken);
+
+        var filesWarning = Assert.Single(recordingLogger.Warnings, warning => warning.Contains("'t11'"));
+        Assert.Contains("System.Files failure is recorded anyway", filesWarning);
+        var otherWarning = Assert.Single(recordingLogger.Warnings, warning => warning.Contains("'t12'"));
+        Assert.Contains("not a System.Files failure and is not recorded", otherWarning);
+        Assert.DoesNotContain("recorded anyway", otherWarning);
+    }
+
+    [Fact]
+    public async Task CancellationDuringTheQueueRead_IsRethrownAndNothingIsRecorded()
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        await cancellationSource.CancelAsync();
+        A.CallTo(() => _inner.ListAsync(Service, A<CancellationToken>._))
+            .ThrowsAsync(new OperationCanceledException(cancellationSource.Token));
+        var error = new SystemFilesSetupException("t13", "boom").Message;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _store.RecordFailureAsync(Service, "t13", error, cancellationSource.Token));
+
+        A.CallTo(() => _inner.RecordFailureAsync(A<string>._, A<string>._, A<string>._, A<CancellationToken>._))
+            .MustNotHaveHappened();
+    }
+
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<string> Warnings { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+            {
+                Warnings.Add(formatter(state, exception));
+            }
+        }
     }
 
     private void FailQueueRead() =>
