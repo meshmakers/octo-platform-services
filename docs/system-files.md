@@ -65,7 +65,11 @@ into every tenant and creates its default root `Files`. asset-repo and report-se
   its Warning says so. A cancellation of the caller during that read is passed on and records nothing. The claim marker lives in the wrapper instance that claimed (the retry loop
   resolves a new transient creator per tick and runs claim and setup on it) and is dropped by the counted failure,
   `ClearAsync`, `ClearAllForTenantAsync` and `ReleaseLeaseAsync`; a claimed setup that returns early (tenant already in
-  handling, delete in progress) leaves it on that instance, which is discarded after the tick.
+  handling, delete in progress) leaves it on that instance, which is discarded after the tick. Such a claim keeps its lease
+  (5 minutes) and the event's own failure does not release it, so when a scheduled retry collides with an event-driven
+  setup of the same tenant, the next scheduled attempt can slip from 60 s to up to 5 minutes; events still run the setup
+  meanwhile, and a success clears the record. The tests drive claim and failure on one wrapper instance; that the base
+  runs both on one instance per tick (`RetryDurableSetupsAsync` in octo-common-services) is an assumption they do not check.
 - **The other steps are not blocked.** In `SetupTenantAsync` the Files failure is caught, the System.UI/TenantMode blueprint
   apply still runs, and the failure is thrown last. Both paths are real: `DeferTenantStart` is a per-instance flag, set true only on the instance of
   `DefaultConfigurationInitializationService` (cold start; never reset - only the Standardized base resets it) while

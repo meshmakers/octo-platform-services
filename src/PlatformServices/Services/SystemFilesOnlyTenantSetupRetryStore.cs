@@ -66,13 +66,24 @@ internal sealed class SystemFilesOnlyTenantSetupRetryStore(ITenantSetupRetryStor
             return;
         }
 
-        if (isFilesFailure)
+        if (!isFilesFailure)
         {
-            await inner.RecordFailureAsync(serviceId, tenantId, error, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await inner.RecordFailureAsync(serviceId, tenantId, error, cancellationToken).ConfigureAwait(false);
+        if (isQueued == false)
+        {
             _logger.LogWarning(
                 "System.Files setup of tenant '{TenantId}' failed: queued for scheduled retries as attempt 1. Only scheduled " +
                 "retries count further attempts; failures from tenant lifecycle events do not", tenantId);
+            return;
         }
+
+        _logger.LogWarning(
+            "System.Files setup of tenant '{TenantId}' failed and the retry queue could not be read: recorded as attempt 1, " +
+            "or as one more attempt if the tenant was already queued. Only scheduled retries count further attempts; " +
+            "failures from tenant lifecycle events do not", tenantId);
     }
 
     private async Task<bool?> TryReadIsQueuedAsync(string serviceId, string tenantId, bool isFilesFailure,

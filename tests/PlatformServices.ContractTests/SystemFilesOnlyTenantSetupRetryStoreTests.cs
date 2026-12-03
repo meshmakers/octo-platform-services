@@ -148,6 +148,23 @@ public class SystemFilesOnlyTenantSetupRetryStoreTests
         var otherWarning = Assert.Single(recordingLogger.Warnings, warning => warning.StartsWith("Reading the setup retry queue for tenant 't12'", StringComparison.Ordinal));
         Assert.Contains("not a System.Files failure and is not recorded", otherWarning);
         Assert.DoesNotContain("recorded anyway", otherWarning);
+        var recordedWarning = Assert.Single(recordingLogger.Warnings,
+            warning => warning.StartsWith("System.Files setup of tenant 't11'", StringComparison.Ordinal));
+        Assert.Contains("or as one more attempt if the tenant was already queued", recordedWarning);
+    }
+
+    [Fact]
+    public async Task FirstFilesFailure_OfATenantNotQueued_IsLoggedAsAttemptOne()
+    {
+        var recordingLogger = new RecordingLogger();
+        var storeWithRecordingLogger = new SystemFilesOnlyTenantSetupRetryStore(_inner, recordingLogger);
+        var filesError = new SystemFilesSetupException("t14", "boom").Message;
+
+        await storeWithRecordingLogger.RecordFailureAsync(Service, "t14", filesError, TestContext.Current.CancellationToken);
+
+        var recordedWarning = Assert.Single(recordingLogger.Warnings);
+        Assert.Contains("queued for scheduled retries as attempt 1", recordedWarning);
+        Assert.DoesNotContain("could not be read", recordedWarning);
     }
 
     [Fact]
