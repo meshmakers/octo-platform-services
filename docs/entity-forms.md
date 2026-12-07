@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.8.1)
+## `System.UI.EntityForms` blueprint (1.8.2)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -123,11 +123,22 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   that it wins over Endpoint URL and API key when set (the LlmQuery@1 precedence). A tenant below 4.27.0 shows no
   Endpoint URL field (the Studio skips an absent attribute). The Studio fallback copy follows the same labels, help
   texts and rules (it has no sections, so ProviderEndpoint is its last field); `entity-forms-seed-1.8.1.snapshot.ts`
-  replaces the 1.7.0 one. 1.7.0 and 1.8.0 were never released: 1.8.1 superseded them on the same feature branch
-  before the merge.
+  replaces the 1.7.0 one.
   Temperature keeps the CK default 0.1 and gets the help "Default 0.1. Newer Claude models reject a temperature;
   LlmQuery then retries without it. Leave as is unless you need another value." (LlmQuery@1 asks once more without
   a refused temperature.) Removing the CK default needs System.Communication 5.0.
+- **1.8.2** adds `form-mcp-configuration` (`…43`, `ai`) for `System.Communication/McpConfiguration`
+  (System.Communication 4.27.0), the tenant admin's ceiling for MCP tool use of LlmQuery@1 (`mcpConfigurationNames`).
+  Section "Server": name and `ServerUrl` (`Editor: url`, required; help: the full MCP endpoint URL, used as is, e.g.
+  `https://<host>/<tenant>/mcp` or `https://mcp.deepwiki.com/mcp`). Section "Identity":
+  `ServiceAccountConfigurationName` ("Service account"), `AccessToken` ("Access token", `Editor: password`,
+  `Secret: true`, `Required: false`; a bearer token for servers that need one, empty for public servers or with a
+  service account; both set is an error) and `AllowCallerDelegation` (toggle, `Default: false`).
+  Section "Allowed tools": `AllowAllTools` (toggle, `Default: false`) first, then `AllowedToolNames` with
+  `VisibleWhen: AllowAllTools=false` and no `Editor` (a StringArray gets the chips editor), help "Empty = no tools".
+  List columns: name and `ServerUrl`. The Studio fallback copy has the same fields (without sections);
+  `entity-forms-seed-1.8.2.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.1 were never released: 1.8.2
+  superseded them on the same feature branch before the merge.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply

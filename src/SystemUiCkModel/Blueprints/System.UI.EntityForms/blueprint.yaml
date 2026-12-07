@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.8.1
+blueprintId: System.UI.EntityForms-1.8.2
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -48,7 +48,10 @@ description: |
   section ("Provider endpoint (legacy)"); it stays editable and wins when set. A tenant below
   System.Communication 4.27.0 simply shows no Endpoint URL field (the Studio skips an absent attribute).
   1.8.1 also gives Temperature the help "Default 0.1. Newer Claude models reject a temperature; LlmQuery then retries without it. Leave as is unless you need another value."
-  1.7.0 and 1.8.0 were never released: 1.8.1 superseded them on the same feature branch before the merge.
+  1.8.2 adds form-mcp-configuration (System.Communication/McpConfiguration, 4.27.0; category "ai"): MCP server
+  URL, the identity (service account, "Allow caller delegation") and the allowed tools ("Allow all tools" first, the
+  tool list below it, shown only while "Allow all tools" is off; empty list = no tools).
+  1.7.0 to 1.8.1 were never released: 1.8.2 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a
