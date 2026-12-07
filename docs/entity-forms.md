@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.8.5)
+## `System.UI.EntityForms` blueprint (1.8.6)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -136,8 +136,8 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   service account; both set is an error) and `AllowCallerDelegation` (toggle, `Default: false`).
   Section "Allowed tools": `AllowAllTools` (toggle, `Default: false`) first, then `AllowedToolNames` with
   `VisibleWhen: AllowAllTools=false` and no `Editor` (a StringArray gets the chips editor), help "Empty = no tools (the run warns). Ignored while Allow all tools is on."
-  List columns: name and `ServerUrl`. The Studio fallback copy has the same fields (without sections);
-  The snapshot of 1.8.1 is replaced.
+  List columns: name and `ServerUrl`. The Studio has no fallback copy of this form: type and form come with the
+  same release, and without the form the Studio's generated default form keeps `AccessToken` write-only.
   1.8.3 also reworks `form-ai-configuration`: the Name help names the node option `apiKeyConfigurationName`, the
   Endpoint URL placeholder reads "Empty = Anthropic (api.anthropic.com)" (the OpenRouter example stays in the help),
   `Temperature` gets `Max: 2` and the help "Default 0.1. Anthropic accepts 0–1, OpenAI-compatible endpoints 0–2. Newer
@@ -160,8 +160,16 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   through it). ..."; "Access token": "Sent as Bearer token to the MCP server, e.g. an API key. ..."; the delegation
   help quotes the identity "Caller"; "Allowed tool names": "... Empty = no tools; pipeline runs then log a
   warning." (the field is hidden while "Allow all tools" is on, and the adapter ignores the list then).
-  `entity-forms-seed-1.8.5.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.4 were never released: 1.8.5
-  superseded them on the same feature branch before the merge.
+- **1.8.6** states the rules exactly. MCP form: the server URL help adds "https; http only for localhost." (the
+  mesh adapter refuses any other URL before a call, with or without a credential); "Access token": "Sent as Bearer
+  token to the MCP server (for example an API key). ..."; "Allow caller delegation": "Off: a node with identity
+  "Caller" makes no MCP call to this server; other nodes use the service account or the access token set above
+  (neither: no authentication). On: such a node calls with a delegated token exchanged through the service account
+  above (OctoMesh MCP server only).". AI form: the Endpoint URL and Provider endpoint JSON helps end with
+  "(LlmQuery@1; AnthropicAiQuery@1 always uses the Anthropic default with the API key)"; the model help reads "For
+  example claude-sonnet-4-6; on Azure OpenAI/Foundry, the deployment name.".
+  The Studio's `entity-forms-seed-1.8.6.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.5 were never released:
+  1.8.6 superseded them on the same feature branch before the merge.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply

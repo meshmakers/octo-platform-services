@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.8.5
+blueprintId: System.UI.EntityForms-1.8.6
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -66,7 +66,12 @@ description: |
   Endpoint URL help says "Plain http is allowed only for localhost."; MCP form: the service account, access token,
   delegation and tool list helps say what each value is used for ("Allowed tool names": empty = no tools, pipeline
   runs then log a warning; the field is hidden while "Allow all tools" is on).
-  1.7.0 to 1.8.4 were never released: 1.8.5 superseded them on the same feature branch before the merge.
+  1.8.6 states the rules exactly: the MCP server URL help adds "https; http only for localhost." (the adapter
+  refuses any other URL before a call), the Endpoint URL and Provider endpoint JSON helps name LlmQuery@1
+  (AnthropicAiQuery@1 always uses the Anthropic default with the API key), the delegation help says that with
+  delegation off a node with identity "Caller" makes no MCP call to the server, and the Model ID and access token
+  helps are reworded.
+  1.7.0 to 1.8.5 were never released: 1.8.6 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a
