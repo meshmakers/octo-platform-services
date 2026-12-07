@@ -36,10 +36,14 @@ customised. Changing them is a behaviour change (System.UI minor) and belongs to
   `ReadOnly`/`Hidden` would be a Major (row T7). 2.12.0 uses up the one-time T7a exception of System.UI without tightening anything.
 - **No methods.** platform-services has no write action for UI entities (no REST POST/PUT/PATCH/DELETE, no GraphQL mutation); Studio
   writes them through the generic API, so there is no operation a CK method would replace.
-- **Engine and catalog.** The compiler stamps `minEngineVersion` 3.5.1 (unchanged from 2.11.0); the model is published under
+- **Engine and catalog.** The model's own minimum is `minEngineVersion` 3.5.1 (`CkEngineVersion.CkV2MinEngineVersion`, unchanged
+  from 2.11.0). The compiler stamps the highest minimum of the model and its resolved dependencies: compiled against System 2.11.0
+  (writeAccess blocks, AB#10583) that is 3.5.71 (`CkEngineVersion.WriteAccessMinEngineVersion`), which asks nothing beyond what
+  System 2.11.0 in the same tenant already asks. The published 2.12.0 keeps 3.5.1: the publish gate treats `minEngineVersion` as
+  compiler-stamped metadata, so the rebuild is equivalent and not published again (AB#10613). The model is published under
   `ck-models/v3/` only. A tenant on 2.11.0 moves to 2.12.0 by a service restart (service-managed descriptor, downgrade guard).
 - **Tests.** `tests/PlatformServices.ContractTests/CkModels/SystemUiCkLanguage2Tests.cs` (embedded model: version, language,
-  `minEngineVersion` pinned to 3.5.1, v3 root, System range unchanged, `derivable: Any` and `Public` on every element, nothing
+  own `minEngineVersion` pinned to 3.5.1 and the stamped one to the highest of it and the resolved System's, v3 root, System range unchanged, `derivable: Any` and `Public` on every element, nothing
   tightened, implemented or declared as a method) and `tests/PlatformServices.IntegrationTests/SystemUiCkLanguage2UpgradeTests.cs`
   (a tenant set up by a pod with the published 2.11.0 snapshot from `testData/ck-models/` moves to 2.12.0 by two restarts, no
   `ResolveFailed`, `derivable: Any` survives the MongoDB round trip, the seeded UI entities stay).

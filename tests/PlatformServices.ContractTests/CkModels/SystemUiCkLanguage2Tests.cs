@@ -2,6 +2,7 @@ using Meshmakers.Octo.ConstructionKit.Contracts;
 using Meshmakers.Octo.ConstructionKit.Contracts.DataTransferObjects;
 using Meshmakers.Octo.ConstructionKit.Contracts.ModelCatalogs;
 using Meshmakers.Octo.ConstructionKit.Engine.ModelCatalogs;
+using Meshmakers.Octo.ConstructionKit.Engine.Versioning;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -42,6 +43,25 @@ public class SystemUiCkLanguage2Tests
         return root;
     }
 
+    /// <summary>
+    ///     The System model the engine packages of this build ship (AddCkModelSystemV2), the same System the CK compile of
+    ///     System.UI resolves against: the compiled model stamps the highest minEngineVersion of itself and that dependency.
+    /// </summary>
+    private static async Task<CkCompiledModelRoot> LoadEmbeddedSystemAsync()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddRuntimeEngine();
+        services.AddCkModelSystemV2();
+        await using var provider = services.BuildServiceProvider();
+
+        var embedded = provider.GetServices<ICkEmbeddedModel>().Single(m => m.ModelId.Name == "System");
+        var operationResult = new OperationResult();
+        var root = await embedded.GetCompiledModelRootAsync(operationResult);
+        Assert.False(operationResult.HasErrors, string.Join(Environment.NewLine, operationResult.Messages));
+        return root;
+    }
+
     [Fact]
     public async Task EmbeddedModel_IsSystemUi_2_12_0_OnCkLanguage2_WithTheCkV2MinEngineVersion_AndV3Only()
     {
@@ -50,10 +70,20 @@ public class SystemUiCkLanguage2Tests
         Assert.Equal("System.UI-2.12.0", root.ModelId.ToString());
         Assert.Equal(2, root.EffectiveCkLanguage);
         // A ckLanguage 2 model always carries a minEngineVersion, so an engine without CK v2 refuses it instead of reading it
-        // as a classic model; the compiler stamps it, the sources never set it. Pinned exactly: a higher value means every
-        // service below it can no longer import System.UI. A change that raises it is a deliberate rollout decision and
-        // updates this assertion.
-        Assert.Equal("3.5.1", root.MinEngineVersion);
+        // as a classic model; the compiler stamps it, the sources never set it. The model's own minimum is pinned exactly:
+        // a higher value means every service below it can no longer import System.UI. A change that raises it is a
+        // deliberate rollout decision and updates this assertion.
+        var ownMinimum = CkEngineVersion.GetRequiredMinEngineVersion(root);
+        Assert.Equal(CkEngineVersion.CkV2MinEngineVersion, ownMinimum);
+        // The stamped value is the highest minimum of the model and its resolved System dependency (AB#10613): since
+        // System 2.11.0 (AB#10583, writeAccess blocks) that is CkEngineVersion.WriteAccessMinEngineVersion, which asks nothing
+        // of an engine beyond what System in the same tenant already asks. The expectation is derived from the System the
+        // build resolved, so a deliberate raise of System's minimum does not break this test; the model's own minimum
+        // above stays pinned.
+        var system = await LoadEmbeddedSystemAsync();
+        var resolvedSystem = Assert.Single(root.Dependencies ?? [], d => d.Name == "System");
+        Assert.Equal(resolvedSystem, system.ModelId);
+        Assert.Equal(CkEngineVersion.Max([ownMinimum, system.MinEngineVersion]), root.MinEngineVersion);
         Assert.True(CkCatalogLayout.RequiresV3(root));
         Assert.Equal(CkCatalogLayout.V3Root, CkCatalogLayout.GetPublishRoot(root));
     }
