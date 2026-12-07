@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.8.2
+blueprintId: System.UI.EntityForms-1.8.3
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -40,18 +40,23 @@ description: |
   labelled "Model ID", Temperature is limited to 0-1 (the LlmQuery engine ignores larger values
   from an AiConfiguration), and MaxTokens and the MCP server URL get help texts. "Set either the API
   key or the provider endpoint, not both" is a help text, not a rule: a form cannot check it.
-  1.8.1 adds the optional "Endpoint URL" field (BaseUrl, System.Communication 4.27.0, url editor) to
+  1.8.1 adds the optional "Endpoint URL" field (BaseUrl, System.Communication 4.28.0, url editor) to
   form-ai-configuration next to the API key, the way the other configuration types pair a plain endpoint
   with a write-only key: empty = the Anthropic default endpoint, every other endpoint (OpenAI-compatible:
   OpenRouter, Azure OpenAI/Foundry, Ollama) needs it, http only for localhost, and the pipeline node's
   provider option must match the endpoint's API. ProviderEndpoint moves to the collapsed "Legacy"
   section ("Provider endpoint (legacy)"); it stays editable and wins when set. A tenant below
-  System.Communication 4.27.0 simply shows no Endpoint URL field (the Studio skips an absent attribute).
+  System.Communication 4.28.0 simply shows no Endpoint URL field (the Studio skips an absent attribute).
   1.8.1 also gives Temperature the help "Default 0.1. Newer Claude models reject a temperature; LlmQuery then retries without it. Leave as is unless you need another value."
-  1.8.2 adds form-mcp-configuration (System.Communication/McpConfiguration, 4.27.0; category "ai"): MCP server
-  URL, the identity (service account, "Allow caller delegation") and the allowed tools ("Allow all tools" first, the
+  1.8.3 adds form-mcp-configuration (System.Communication/McpConfiguration, 4.28.0; category "ai"): MCP server
+  endpoint URL (used as is), the identity (service account or write-only "Access token", "Allow caller delegation") and
+  the allowed tools ("Allow all tools" first, the
   tool list below it, shown only while "Allow all tools" is off; empty list = no tools).
-  1.7.0 to 1.8.1 were never released: 1.8.2 superseded them on the same feature branch before the merge.
+  1.8.3 also reworks form-ai-configuration: the Name help names the node option apiKeyConfigurationName, the
+  Endpoint URL placeholder reads "Empty = Anthropic (api.anthropic.com)", Temperature takes 0–2 (Anthropic 0–1,
+  OpenAI-compatible 0–2), and McpServerUrl moves to the collapsed "Legacy" section as "MCP server URL (legacy)"
+  (used only when the node sets no mcpConfigurationNames).
+  1.7.0 to 1.8.2 were never released: 1.8.3 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a

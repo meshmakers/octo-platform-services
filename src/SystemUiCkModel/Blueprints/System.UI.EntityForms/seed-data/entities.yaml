@@ -17,8 +17,9 @@ $schema: https://schemas.meshmakers.cloud/runtime-model.schema.json
 # attributes since 1.4.0; 64 = form-deployment-site since 1.5.0, AB#5884; form-adapter and form-application get the
 # "Resources" section (CpuRequest/CpuLimit/MemoryRequest/MemoryLimit, System.Communication 4.10.0) in 1.6.0, AB#7421;
 # 1.7.0 reworks form-ai-configuration: optional ApiKey, ProviderEndpoint field, help texts, Temperature 0–1;
-# 1.8.1 adds its "Endpoint URL" field (BaseUrl, System.Communication 4.27.0) and moves ProviderEndpoint to "Legacy";
-# 1.8.2 adds 43 = form-mcp-configuration (System.Communication/McpConfiguration, 4.27.0)).
+# 1.8.1 adds its "Endpoint URL" field (BaseUrl, System.Communication 4.28.0) and moves ProviderEndpoint to "Legacy";
+# 1.8.3 adds 43 = form-mcp-configuration (System.Communication/McpConfiguration, 4.28.0) and moves the AI form's
+# MCP server URL to "Legacy", Temperature 0–2).
 #
 # System.Communication 3.x / 4.x (1.5.0, AB#5884): 4.0.0 renamed Pool -> DeploymentSite and
 # Manages/ManagedBy -> Hosts/HostedBy. The adapter and application forms carry BOTH reference
@@ -1676,7 +1677,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "api" }
           - { id: System.UI/EntityFormField.Order, value: 0 }
           - { id: System.UI/EntityFormField.Label, value: "Name" }
-          - { id: System.UI/EntityFormField.Help, value: "Unique name of the configuration; pipeline nodes reference it as ApiKeyConfigurationName. Cannot be changed after creation." }
+          - { id: System.UI/EntityFormField.Help, value: "Unique name of the configuration; pipeline nodes reference it as apiKeyConfigurationName. Cannot be changed after creation." }
           - { id: System.UI/EntityFormField.Placeholder, value: "Enter configuration name" }
           - { id: System.UI/EntityFormField.ReadOnly, value: "afterCreate" }
           - { id: System.UI/EntityFormField.Required, value: true }
@@ -1697,17 +1698,9 @@ entities:
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Endpoint URL" }
           - { id: System.UI/EntityFormField.Help, value: "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. http only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API." }
-          - { id: System.UI/EntityFormField.Placeholder, value: "https://openrouter.ai/api/v1" }
+          - { id: System.UI/EntityFormField.Placeholder, value: "Empty = Anthropic (api.anthropic.com)" }
           - { id: System.UI/EntityFormField.Editor, value: "url" }
           - { id: System.UI/EntityFormField.Required, value: false }
-        - ckRecordId: System.UI/EntityFormField
-          attributes:
-          - { id: System.UI/EntityFormField.AttributePath, value: "McpServerUrl" }
-          - { id: System.UI/EntityFormField.SectionKey, value: "api" }
-          - { id: System.UI/EntityFormField.Order, value: 3 }
-          - { id: System.UI/EntityFormField.Label, value: "MCP server URL" }
-          - { id: System.UI/EntityFormField.Help, value: "URL of the OctoMesh MCP server for AI tool use; the tenant ID is appended automatically. Tools also need the MCP identity of the pipeline node (its service account or the caller)." }
-          - { id: System.UI/EntityFormField.Editor, value: "url" }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "AiModel" }
@@ -1734,11 +1727,11 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "model" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Temperature" }
-          - { id: System.UI/EntityFormField.Help, value: "Default 0.1. Newer Claude models reject a temperature; LlmQuery then retries without it. Leave as is unless you need another value." }
+          - { id: System.UI/EntityFormField.Help, value: "Default 0.1. Anthropic accepts 0–1, OpenAI-compatible endpoints 0–2. Newer Claude models reject a temperature; LlmQuery then retries without it." }
           - { id: System.UI/EntityFormField.Editor, value: "number" }
           - { id: System.UI/EntityFormField.Width, value: "half" }
           - { id: System.UI/EntityFormField.Min, value: 0 }
-          - { id: System.UI/EntityFormField.Max, value: 1 }
+          - { id: System.UI/EntityFormField.Max, value: 2 }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "ProviderEndpoint" }
@@ -1749,6 +1742,14 @@ entities:
           - { id: System.UI/EntityFormField.Editor, value: "password" }
           - { id: System.UI/EntityFormField.Required, value: false }
           - { id: System.UI/EntityFormField.Secret, value: true }
+        - ckRecordId: System.UI/EntityFormField
+          attributes:
+          - { id: System.UI/EntityFormField.AttributePath, value: "McpServerUrl" }
+          - { id: System.UI/EntityFormField.SectionKey, value: "legacy" }
+          - { id: System.UI/EntityFormField.Order, value: 1 }
+          - { id: System.UI/EntityFormField.Label, value: "MCP server URL (legacy)" }
+          - { id: System.UI/EntityFormField.Help, value: "Legacy, prefer MCP configurations (node option mcpConfigurationNames). Used only when the node sets no mcpConfigurationNames; the tenant ID and /mcp are appended." }
+          - { id: System.UI/EntityFormField.Editor, value: "url" }
       - id: System.UI/EntityForm.ListColumns
         value:
         - ckRecordId: System.UI/EntityFormColumn
@@ -1996,8 +1997,8 @@ entities:
           - { id: System.UI/EntityFormColumn.Label, value: "Concurrent jobs" }
 
   # ---------------------------------------------------------------------------
-  # MCP configuration (1.8.2) — the tenant admin's ceiling for MCP tool use of AI pipeline
-  # nodes (LlmQuery@1 mcpConfigurationNames, System.Communication 4.27.0): the full endpoint URL
+  # MCP configuration (1.8.3) — the tenant admin's ceiling for MCP tool use of AI pipeline
+  # nodes (LlmQuery@1 mcpConfigurationNames, System.Communication 4.28.0): the full endpoint URL
   # (used as is), identity (service account or access token, neither for public servers; caller
   # delegation) and the allowed tools. A list: a node may use several
   # servers. AllowAllTools comes first; the tool list below it shows only while AllowAllTools is

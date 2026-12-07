@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.8.2)
+## `System.UI.EntityForms` blueprint (1.8.3)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -112,7 +112,7 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   value in the form a rule could check. The Studio fallback copy follows the same labels, help texts and rules;
   `entity-forms-seed-1.7.0.snapshot.ts` replaces the 1.6.0 one.
 - **1.8.1** adds the optional "Endpoint URL" field to `form-ai-configuration`: `BaseUrl` (System.Communication
-  4.27.0, a plain TenantOwned String), section "API", order 2, `Editor: url`, `Required: false`, placeholder
+  4.28.0, a plain TenantOwned String), section "API", order 2, `Editor: url`, `Required: false`, placeholder
   `https://openrouter.ai/api/v1`, help "Empty = Anthropic default endpoint (api.anthropic.com). Required for every
   other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1.
   http only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the
@@ -120,15 +120,15 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   says where the key goes (the Endpoint URL, else the Anthropic default; empty for a keyless local model).
   `ProviderEndpoint` moves to the new collapsed section "Legacy" (order 2, description "Kept for compatibility, not
   recommended: use Endpoint URL and API key above.") as "Provider endpoint (legacy)", still editable, with the help
-  that it wins over Endpoint URL and API key when set (the LlmQuery@1 precedence). A tenant below 4.27.0 shows no
+  that it wins over Endpoint URL and API key when set (the LlmQuery@1 precedence). A tenant below 4.28.0 shows no
   Endpoint URL field (the Studio skips an absent attribute). The Studio fallback copy follows the same labels, help
   texts and rules (it has no sections, so ProviderEndpoint is its last field); `entity-forms-seed-1.8.1.snapshot.ts`
   replaces the 1.7.0 one.
   Temperature keeps the CK default 0.1 and gets the help "Default 0.1. Newer Claude models reject a temperature;
   LlmQuery then retries without it. Leave as is unless you need another value." (LlmQuery@1 asks once more without
   a refused temperature.) Removing the CK default needs System.Communication 5.0.
-- **1.8.2** adds `form-mcp-configuration` (`…43`, `ai`) for `System.Communication/McpConfiguration`
-  (System.Communication 4.27.0), the tenant admin's ceiling for MCP tool use of LlmQuery@1 (`mcpConfigurationNames`).
+- **1.8.3** adds `form-mcp-configuration` (`…43`, `ai`) for `System.Communication/McpConfiguration`
+  (System.Communication 4.28.0), the tenant admin's ceiling for MCP tool use of LlmQuery@1 (`mcpConfigurationNames`).
   Section "Server": name and `ServerUrl` (`Editor: url`, required; help: the full MCP endpoint URL, used as is, e.g.
   `https://<host>/<tenant>/mcp` or `https://mcp.deepwiki.com/mcp`). Section "Identity":
   `ServiceAccountConfigurationName` ("Service account"), `AccessToken` ("Access token", `Editor: password`,
@@ -137,7 +137,13 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   Section "Allowed tools": `AllowAllTools` (toggle, `Default: false`) first, then `AllowedToolNames` with
   `VisibleWhen: AllowAllTools=false` and no `Editor` (a StringArray gets the chips editor), help "Empty = no tools".
   List columns: name and `ServerUrl`. The Studio fallback copy has the same fields (without sections);
-  `entity-forms-seed-1.8.2.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.1 were never released: 1.8.2
+  `entity-forms-seed-1.8.3.snapshot.ts` replaces the 1.8.1 one.
+  1.8.3 also reworks `form-ai-configuration`: the Name help names the node option `apiKeyConfigurationName`, the
+  Endpoint URL placeholder reads "Empty = Anthropic (api.anthropic.com)" (the OpenRouter example stays in the help),
+  `Temperature` gets `Max: 2` and the help "Default 0.1. Anthropic accepts 0–1, OpenAI-compatible endpoints 0–2. Newer
+  Claude models reject a temperature; LlmQuery then retries without it.", and `McpServerUrl` moves to the collapsed
+  "Legacy" section (order 1, "MCP server URL (legacy)"; used only when the node sets no `mcpConfigurationNames`; the
+  tenant ID and `/mcp` are appended). 1.7.0 to 1.8.2 were never released: 1.8.3
   superseded them on the same feature branch before the merge.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
