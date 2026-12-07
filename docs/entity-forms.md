@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.6.0)
+## `System.UI.EntityForms` blueprint (1.7.0)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -46,7 +46,7 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   - The Studio carries built-in copies of these entries (`settings-fallback-forms.ts`) that apply only
     where its resolution would otherwise end at `form-default`, i.e. until this version is rolled out
     by a cold start. Keep both in step when changing a wave-2/4 form here: the Studio checks its
-    copies against a snapshot of this seed (`entity-forms-seed-1.4.1.snapshot.ts`), which must be
+    copies against a snapshot of this seed (`entity-forms-seed-<version>.snapshot.ts`), which must be
     regenerated too.
 - **1.3.0** moves the detail forms of the communication runtime objects into the seed:
   `…60` `form-adapter`, `…61` `form-pool`, `…62` `form-application`, `…63` `form-data-flow` (targets
@@ -98,6 +98,19 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   lacks, and a section without fields is dropped, so a tenant below 4.10.0 shows no Resources section. The pool form is
   unchanged (a pool is sized by `PoolMember*`; the controller rejects the inherited fields on a pool). The Studio snapshot
   `entity-forms-seed-1.6.0.snapshot.ts` replaces the 1.5.0 one.
+- **1.7.0** reworks `form-ai-configuration` (`…40`) for the `ProviderEndpoint` Secret of
+  `System.Communication/AiConfiguration` (System.Communication 4.20.0; a JSON value
+  `{"baseUrl":"https://…","apiKey":"…"}`, `apiKey` may be empty for a keyless local endpoint). Section "API":
+  `ApiKey` (`Required: false`), the new `ProviderEndpoint` field ("Provider endpoint (URL + key)",
+  `Editor: password`, `Secret: true`, `Required: false`, the JSON format as help text) and `McpServerUrl` (order 3,
+  help: tools also need the pipeline node's MCP identity, its service account or the caller). Section "Model
+  defaults": `AiModel` labelled "Model ID" (also the list column) with the provider/deployment-name help,
+  `MaxTokens` with the help "Maximum number of tokens in the response (including reasoning tokens). Default 4000."
+  (`Min: 1`), `Temperature` with `Max: 1` and the help "0.0–1.0" (the LlmQuery engine ignores larger values from an
+  AiConfiguration). The CK rule "set either ApiKey or ProviderEndpoint, not both" is only a help text on both
+  secret fields: a seed cannot carry a cross-field rule (validators are host code) and a stored secret has no
+  value in the form a rule could check. The Studio fallback copy follows the same labels, help texts and rules;
+  `entity-forms-seed-1.7.0.snapshot.ts` replaces the 1.6.0 one.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply

@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.6.0
+blueprintId: System.UI.EntityForms-1.7.0
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -34,6 +34,12 @@ description: |
   runtime attribute LastDeploymentWarning is listed hidden. The forms need no System.Communication dependency: the
   Studio resolver skips a field whose attribute the tenant's type does not have, so a tenant on System.Communication
   below 4.10.0 simply shows no Resources section.
+  1.7.0 reworks form-ai-configuration for the optional, sealed ProviderEndpoint Secret of
+  System.Communication/AiConfiguration: ApiKey is no longer required, ProviderEndpoint is its own
+  write-only field "Provider endpoint (URL + key)" with the JSON format as help text, AiModel is
+  labelled "Model ID", Temperature is limited to 0-1 (the LlmQuery engine ignores larger values
+  from an AiConfiguration), and MaxTokens and the MCP server URL get help texts. "Set either the API
+  key or the provider endpoint, not both" is a help text, not a rule: a form cannot check it.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a
