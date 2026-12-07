@@ -19,7 +19,7 @@ $schema: https://schemas.meshmakers.cloud/runtime-model.schema.json
 # 1.7.0 reworks form-ai-configuration: optional ApiKey, ProviderEndpoint field, help texts, Temperature 0–1;
 # 1.8.1 adds its "Endpoint URL" field (BaseUrl, System.Communication 4.28.0) and moves ProviderEndpoint to "Legacy";
 # 1.8.3 adds 43 = form-mcp-configuration (System.Communication/McpConfiguration, 4.28.0) and moves the AI form's
-# MCP server URL to "Legacy", Temperature 0–2).
+# MCP server URL to "Legacy", Temperature 0–2; 1.8.4 aligns the MCP form's identity and tool helps with the adapter).
 #
 # System.Communication 3.x / 4.x (1.5.0, AB#5884): 4.0.0 renamed Pool -> DeploymentSite and
 # Manages/ManagedBy -> Hosts/HostedBy. The adapter and application forms carry BOTH reference
@@ -2061,7 +2061,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "identity" }
           - { id: System.UI/EntityFormField.Order, value: 0 }
           - { id: System.UI/EntityFormField.Label, value: "Service account" }
-          - { id: System.UI/EntityFormField.Help, value: "Name of the ServiceAccountConfiguration whose OctoMesh token the MCP calls use (OctoMesh MCP server; required for caller delegation). Leave empty for public servers or when an access token is set; setting both is an error." }
+          - { id: System.UI/EntityFormField.Help, value: "Name of the ServiceAccountConfiguration whose OctoMesh token the MCP calls use (OctoMesh MCP server). Caller delegation also needs it: the caller's token is exchanged through it. Leave empty for public servers or when an access token is set; setting both is an error." }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "AccessToken" }
@@ -2078,7 +2078,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "identity" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Allow caller delegation" }
-          - { id: System.UI/EntityFormField.Help, value: "Off: the MCP calls always run as the service account. On: a node with identity Caller may call the MCP server with the caller's token." }
+          - { id: System.UI/EntityFormField.Help, value: "Off: the MCP calls use the service account or the access token set above (neither: no authentication). On: a node with identity Caller may call this MCP server with the caller's OctoMesh token instead (OctoMesh MCP server only; needs the service account above)." }
           - { id: System.UI/EntityFormField.Editor, value: "toggle" }
           - { id: System.UI/EntityFormField.Default, value: "false" }
         - ckRecordId: System.UI/EntityFormField
@@ -2096,7 +2096,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "tools" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "Allowed tool names" }
-          - { id: System.UI/EntityFormField.Help, value: "Tool names of the MCP server the nodes may use. Empty = no tools." }
+          - { id: System.UI/EntityFormField.Help, value: "Tool names of the MCP server the nodes may use. Empty = no tools (the run warns). Ignored while Allow all tools is on." }
           - { id: System.UI/EntityFormField.VisibleWhen, value: "AllowAllTools=false" }
       - id: System.UI/EntityForm.ListColumns
         value:

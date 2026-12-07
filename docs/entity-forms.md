@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.8.3)
+## `System.UI.EntityForms` blueprint (1.8.4)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -135,16 +135,21 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   `Secret: true`, `Required: false`; a bearer token for servers that need one, empty for public servers or with a
   service account; both set is an error) and `AllowCallerDelegation` (toggle, `Default: false`).
   Section "Allowed tools": `AllowAllTools` (toggle, `Default: false`) first, then `AllowedToolNames` with
-  `VisibleWhen: AllowAllTools=false` and no `Editor` (a StringArray gets the chips editor), help "Empty = no tools".
+  `VisibleWhen: AllowAllTools=false` and no `Editor` (a StringArray gets the chips editor), help "Empty = no tools (the run warns). Ignored while Allow all tools is on."
   List columns: name and `ServerUrl`. The Studio fallback copy has the same fields (without sections);
-  `entity-forms-seed-1.8.3.snapshot.ts` replaces the 1.8.1 one.
+  The snapshot of 1.8.1 is replaced.
   1.8.3 also reworks `form-ai-configuration`: the Name help names the node option `apiKeyConfigurationName`, the
   Endpoint URL placeholder reads "Empty = Anthropic (api.anthropic.com)" (the OpenRouter example stays in the help),
   `Temperature` gets `Max: 2` and the help "Default 0.1. Anthropic accepts 0–1, OpenAI-compatible endpoints 0–2. Newer
   Claude models reject a temperature; LlmQuery then retries without it.", and `McpServerUrl` moves to the collapsed
   "Legacy" section (order 1, "MCP server URL (legacy)"; used only when the node sets no `mcpConfigurationNames`; the
-  tenant ID and `/mcp` are appended). 1.7.0 to 1.8.2 were never released: 1.8.3
-  superseded them on the same feature branch before the merge.
+  tenant ID and `/mcp` are appended).
+- **1.8.4** aligns the helps of `form-mcp-configuration` with the mesh adapter: "Service account" (caller
+  delegation exchanges the caller's token through it), "Allow caller delegation" (off: the service account or the
+  access token, neither = no authentication; on: a node with identity Caller calls with the caller's OctoMesh token,
+  OctoMesh MCP server only, needs the service account) and "Allowed tool names" (empty = no tools, the run warns;
+  ignored while "Allow all tools" is on). `entity-forms-seed-1.8.4.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to
+  1.8.3 were never released: 1.8.4 superseded them on the same feature branch before the merge.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply

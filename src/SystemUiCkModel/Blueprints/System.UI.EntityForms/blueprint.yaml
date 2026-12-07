@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.8.3
+blueprintId: System.UI.EntityForms-1.8.4
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -56,7 +56,11 @@ description: |
   Endpoint URL placeholder reads "Empty = Anthropic (api.anthropic.com)", Temperature takes 0–2 (Anthropic 0–1,
   OpenAI-compatible 0–2), and McpServerUrl moves to the collapsed "Legacy" section as "MCP server URL (legacy)"
   (used only when the node sets no mcpConfigurationNames).
-  1.7.0 to 1.8.2 were never released: 1.8.3 superseded them on the same feature branch before the merge.
+  1.8.4 aligns the helps of form-mcp-configuration with the mesh adapter: "Service account" (caller delegation
+  exchanges the caller's token through it), "Allow caller delegation" (off: service account or access token, neither
+  = no authentication; on: the caller's OctoMesh token, OctoMesh MCP server only) and "Allowed tool names" (empty =
+  no tools, the run warns; ignored while "Allow all tools" is on).
+  1.7.0 to 1.8.3 were never released: 1.8.4 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a
