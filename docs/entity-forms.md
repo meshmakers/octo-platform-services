@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.8.4)
+## `System.UI.EntityForms` blueprint (1.8.5)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -148,8 +148,20 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   delegation exchanges the caller's token through it), "Allow caller delegation" (off: the service account or the
   access token, neither = no authentication; on: a node with identity Caller calls with the caller's OctoMesh token,
   OctoMesh MCP server only, needs the service account) and "Allowed tool names" (empty = no tools, the run warns;
-  ignored while "Allow all tools" is on). `entity-forms-seed-1.8.4.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to
-  1.8.3 were never released: 1.8.4 superseded them on the same feature branch before the merge.
+  ignored while "Allow all tools" is on).
+- **1.8.5** names every field of both forms precisely. The first section of each is "Connection" (AI form: was
+  "API"; MCP form: was "Server"). AI form: "Model ID or deployment name" (help "e.g. claude-sonnet-4-6; on Azure
+  OpenAI/Foundry the deployment name."; the list column stays "Model ID"), "Max output tokens", "Provider endpoint
+  JSON (legacy)", "MCP base URL (legacy)"; the Legacy section reads "Kept for compatibility, not recommended: use
+  Endpoint URL and API key above, and MCP configurations for MCP servers."; the API key help starts "Sent as API key
+  to the Endpoint URL"; the Endpoint URL help says "Plain http is allowed only for localhost.". MCP form: the server
+  URL help ends with a full stop; "Service account": "Name of the ServiceAccountConfiguration used to get an
+  OctoMesh token for the OctoMesh MCP server. Caller delegation also needs it (the caller's token is exchanged
+  through it). ..."; "Access token": "Sent as Bearer token to the MCP server, e.g. an API key. ..."; the delegation
+  help quotes the identity "Caller"; "Allowed tool names": "... Empty = no tools; pipeline runs then log a
+  warning." (the field is hidden while "Allow all tools" is on, and the adapter ignores the list then).
+  `entity-forms-seed-1.8.5.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.4 were never released: 1.8.5
+  superseded them on the same feature branch before the merge.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply

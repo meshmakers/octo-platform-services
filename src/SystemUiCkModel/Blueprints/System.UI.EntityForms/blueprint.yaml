@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.8.4
+blueprintId: System.UI.EntityForms-1.8.5
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -60,7 +60,13 @@ description: |
   exchanges the caller's token through it), "Allow caller delegation" (off: service account or access token, neither
   = no authentication; on: the caller's OctoMesh token, OctoMesh MCP server only) and "Allowed tool names" (empty =
   no tools, the run warns; ignored while "Allow all tools" is on).
-  1.7.0 to 1.8.3 were never released: 1.8.4 superseded them on the same feature branch before the merge.
+  1.8.5 names every field of both forms precisely: the first section of each is "Connection"; AI form: "Model ID or
+  deployment name", "Max output tokens", "Provider endpoint JSON (legacy)", "MCP base URL (legacy)", the Legacy
+  section also points to MCP configurations, the API key help starts "Sent as API key to the Endpoint URL", the
+  Endpoint URL help says "Plain http is allowed only for localhost."; MCP form: the service account, access token,
+  delegation and tool list helps say what each value is used for ("Allowed tool names": empty = no tools, pipeline
+  runs then log a warning; the field is hidden while "Allow all tools" is on).
+  1.7.0 to 1.8.4 were never released: 1.8.5 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a

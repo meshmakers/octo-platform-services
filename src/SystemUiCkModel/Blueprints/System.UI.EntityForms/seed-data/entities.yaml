@@ -19,7 +19,8 @@ $schema: https://schemas.meshmakers.cloud/runtime-model.schema.json
 # 1.7.0 reworks form-ai-configuration: optional ApiKey, ProviderEndpoint field, help texts, Temperature 0–1;
 # 1.8.1 adds its "Endpoint URL" field (BaseUrl, System.Communication 4.28.0) and moves ProviderEndpoint to "Legacy";
 # 1.8.3 adds 43 = form-mcp-configuration (System.Communication/McpConfiguration, 4.28.0) and moves the AI form's
-# MCP server URL to "Legacy", Temperature 0–2; 1.8.4 aligns the MCP form's identity and tool helps with the adapter).
+# MCP server URL to "Legacy", Temperature 0–2; 1.8.4 aligns the MCP form's identity and tool helps with the adapter;
+# 1.8.5 names every field of the AI and MCP forms precisely, first sections "Connection").
 #
 # System.Communication 3.x / 4.x (1.5.0, AB#5884): 4.0.0 renamed Pool -> DeploymentSite and
 # Manages/ManagedBy -> Hosts/HostedBy. The adapter and application forms carry BOTH reference
@@ -1654,7 +1655,7 @@ entities:
         - ckRecordId: System.UI/EntityFormSection
           attributes:
           - { id: System.UI/EntityFormSection.Key, value: "api" }
-          - { id: System.UI/EntityFormSection.Title, value: "API" }
+          - { id: System.UI/EntityFormSection.Title, value: "Connection" }
           - { id: System.UI/EntityFormSection.Order, value: 0 }
         - ckRecordId: System.UI/EntityFormSection
           attributes:
@@ -1666,7 +1667,7 @@ entities:
           attributes:
           - { id: System.UI/EntityFormSection.Key, value: "legacy" }
           - { id: System.UI/EntityFormSection.Title, value: "Legacy" }
-          - { id: System.UI/EntityFormSection.Description, value: "Kept for compatibility, not recommended: use Endpoint URL and API key above." }
+          - { id: System.UI/EntityFormSection.Description, value: "Kept for compatibility, not recommended: use Endpoint URL and API key above, and MCP configurations for MCP servers." }
           - { id: System.UI/EntityFormSection.Order, value: 2 }
           - { id: System.UI/EntityFormSection.Collapsed, value: true }
       - id: System.UI/EntityForm.Fields
@@ -1687,7 +1688,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "api" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "API key" }
-          - { id: System.UI/EntityFormField.Help, value: "Key sent to the Endpoint URL, or to the Anthropic default endpoint when the Endpoint URL is empty. Leave empty for a keyless local model (e.g. Ollama)." }
+          - { id: System.UI/EntityFormField.Help, value: "Sent as API key to the Endpoint URL, or to the Anthropic default endpoint when the Endpoint URL is empty. Leave empty for a keyless local model (e.g. Ollama)." }
           - { id: System.UI/EntityFormField.Editor, value: "password" }
           - { id: System.UI/EntityFormField.Required, value: false }
           - { id: System.UI/EntityFormField.Secret, value: true }
@@ -1697,7 +1698,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "api" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Endpoint URL" }
-          - { id: System.UI/EntityFormField.Help, value: "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. http only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API." }
+          - { id: System.UI/EntityFormField.Help, value: "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. Plain http is allowed only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API." }
           - { id: System.UI/EntityFormField.Placeholder, value: "Empty = Anthropic (api.anthropic.com)" }
           - { id: System.UI/EntityFormField.Editor, value: "url" }
           - { id: System.UI/EntityFormField.Required, value: false }
@@ -1706,8 +1707,8 @@ entities:
           - { id: System.UI/EntityFormField.AttributePath, value: "AiModel" }
           - { id: System.UI/EntityFormField.SectionKey, value: "model" }
           - { id: System.UI/EntityFormField.Order, value: 0 }
-          - { id: System.UI/EntityFormField.Label, value: "Model ID" }
-          - { id: System.UI/EntityFormField.Help, value: "Model ID sent to the provider, e.g. claude-sonnet-4-6; on Azure OpenAI/Foundry the deployment name." }
+          - { id: System.UI/EntityFormField.Label, value: "Model ID or deployment name" }
+          - { id: System.UI/EntityFormField.Help, value: "e.g. claude-sonnet-4-6; on Azure OpenAI/Foundry the deployment name." }
           - { id: System.UI/EntityFormField.Placeholder, value: "e.g. claude-sonnet-4-6" }
           - { id: System.UI/EntityFormField.Required, value: true }
           - { id: System.UI/EntityFormField.Width, value: "half" }
@@ -1716,7 +1717,7 @@ entities:
           - { id: System.UI/EntityFormField.AttributePath, value: "MaxTokens" }
           - { id: System.UI/EntityFormField.SectionKey, value: "model" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
-          - { id: System.UI/EntityFormField.Label, value: "Max tokens" }
+          - { id: System.UI/EntityFormField.Label, value: "Max output tokens" }
           - { id: System.UI/EntityFormField.Help, value: "Maximum number of tokens in the response (including reasoning tokens). Default 4000." }
           - { id: System.UI/EntityFormField.Editor, value: "number" }
           - { id: System.UI/EntityFormField.Width, value: "half" }
@@ -1737,7 +1738,7 @@ entities:
           - { id: System.UI/EntityFormField.AttributePath, value: "ProviderEndpoint" }
           - { id: System.UI/EntityFormField.SectionKey, value: "legacy" }
           - { id: System.UI/EntityFormField.Order, value: 0 }
-          - { id: System.UI/EntityFormField.Label, value: "Provider endpoint (legacy)" }
+          - { id: System.UI/EntityFormField.Label, value: "Provider endpoint JSON (legacy)" }
           - { id: System.UI/EntityFormField.Help, value: "Legacy, kept for compatibility; prefer Endpoint URL + API key. Endpoint and key as one JSON value: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"} (apiKey may be empty for a keyless local endpoint). If set, it wins over Endpoint URL and API key." }
           - { id: System.UI/EntityFormField.Editor, value: "password" }
           - { id: System.UI/EntityFormField.Required, value: false }
@@ -1747,7 +1748,7 @@ entities:
           - { id: System.UI/EntityFormField.AttributePath, value: "McpServerUrl" }
           - { id: System.UI/EntityFormField.SectionKey, value: "legacy" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
-          - { id: System.UI/EntityFormField.Label, value: "MCP server URL (legacy)" }
+          - { id: System.UI/EntityFormField.Label, value: "MCP base URL (legacy)" }
           - { id: System.UI/EntityFormField.Help, value: "Legacy, prefer MCP configurations (node option mcpConfigurationNames). Used only when the node sets no mcpConfigurationNames; the tenant ID and /mcp are appended." }
           - { id: System.UI/EntityFormField.Editor, value: "url" }
       - id: System.UI/EntityForm.ListColumns
@@ -2021,7 +2022,7 @@ entities:
         - ckRecordId: System.UI/EntityFormSection
           attributes:
           - { id: System.UI/EntityFormSection.Key, value: "server" }
-          - { id: System.UI/EntityFormSection.Title, value: "Server" }
+          - { id: System.UI/EntityFormSection.Title, value: "Connection" }
           - { id: System.UI/EntityFormSection.Order, value: 0 }
         - ckRecordId: System.UI/EntityFormSection
           attributes:
@@ -2051,7 +2052,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "server" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "MCP server URL" }
-          - { id: System.UI/EntityFormField.Help, value: "Full URL of the MCP endpoint, e.g. https://<host>/<tenant>/mcp for the OctoMesh MCP server or https://mcp.deepwiki.com/mcp" }
+          - { id: System.UI/EntityFormField.Help, value: "Full URL of the MCP endpoint, e.g. https://<host>/<tenant>/mcp for the OctoMesh MCP server or https://mcp.deepwiki.com/mcp." }
           - { id: System.UI/EntityFormField.Placeholder, value: "https://<host>/<tenant>/mcp" }
           - { id: System.UI/EntityFormField.Editor, value: "url" }
           - { id: System.UI/EntityFormField.Required, value: true }
@@ -2061,14 +2062,14 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "identity" }
           - { id: System.UI/EntityFormField.Order, value: 0 }
           - { id: System.UI/EntityFormField.Label, value: "Service account" }
-          - { id: System.UI/EntityFormField.Help, value: "Name of the ServiceAccountConfiguration whose OctoMesh token the MCP calls use (OctoMesh MCP server). Caller delegation also needs it: the caller's token is exchanged through it. Leave empty for public servers or when an access token is set; setting both is an error." }
+          - { id: System.UI/EntityFormField.Help, value: "Name of the ServiceAccountConfiguration used to get an OctoMesh token for the OctoMesh MCP server. Caller delegation also needs it (the caller's token is exchanged through it). Leave empty for public servers or when an access token is set; setting both is an error." }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "AccessToken" }
           - { id: System.UI/EntityFormField.SectionKey, value: "identity" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "Access token" }
-          - { id: System.UI/EntityFormField.Help, value: "Bearer token for MCP servers that need one, e.g. an API key. Leave empty for public servers or when a service account is set." }
+          - { id: System.UI/EntityFormField.Help, value: "Sent as Bearer token to the MCP server, e.g. an API key. Leave empty for public servers or when a service account is set." }
           - { id: System.UI/EntityFormField.Editor, value: "password" }
           - { id: System.UI/EntityFormField.Required, value: false }
           - { id: System.UI/EntityFormField.Secret, value: true }
@@ -2078,7 +2079,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "identity" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Allow caller delegation" }
-          - { id: System.UI/EntityFormField.Help, value: "Off: the MCP calls use the service account or the access token set above (neither: no authentication). On: a node with identity Caller may call this MCP server with the caller's OctoMesh token instead (OctoMesh MCP server only; needs the service account above)." }
+          - { id: System.UI/EntityFormField.Help, value: "Off: the MCP calls use the service account or the access token set above (neither: no authentication). On: a node with identity \"Caller\" may call this MCP server with the caller's OctoMesh token instead (OctoMesh MCP server only; needs the service account above)." }
           - { id: System.UI/EntityFormField.Editor, value: "toggle" }
           - { id: System.UI/EntityFormField.Default, value: "false" }
         - ckRecordId: System.UI/EntityFormField
@@ -2096,7 +2097,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "tools" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "Allowed tool names" }
-          - { id: System.UI/EntityFormField.Help, value: "Tool names of the MCP server the nodes may use. Empty = no tools (the run warns). Ignored while Allow all tools is on." }
+          - { id: System.UI/EntityFormField.Help, value: "Tool names of the MCP server the nodes may use. Empty = no tools; pipeline runs then log a warning." }
           - { id: System.UI/EntityFormField.VisibleWhen, value: "AllowAllTools=false" }
       - id: System.UI/EntityForm.ListColumns
         value:
