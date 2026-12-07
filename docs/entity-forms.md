@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.7.0)
+## `System.UI.EntityForms` blueprint (1.8.1)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -111,6 +111,23 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   secret fields: a seed cannot carry a cross-field rule (validators are host code) and a stored secret has no
   value in the form a rule could check. The Studio fallback copy follows the same labels, help texts and rules;
   `entity-forms-seed-1.7.0.snapshot.ts` replaces the 1.6.0 one.
+- **1.8.1** adds the optional "Endpoint URL" field to `form-ai-configuration`: `BaseUrl` (System.Communication
+  4.27.0, a plain TenantOwned String), section "API", order 2, `Editor: url`, `Required: false`, placeholder
+  `https://openrouter.ai/api/v1`, help "Empty = Anthropic default endpoint (api.anthropic.com). Required for every
+  other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1.
+  http only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the
+  endpoint's API." The CK attribute stays optional: existing Anthropic configurations have none. The API key help
+  says where the key goes (the Endpoint URL, else the Anthropic default; empty for a keyless local model).
+  `ProviderEndpoint` moves to the new collapsed section "Legacy" (order 2, description "Kept for compatibility, not
+  recommended: use Endpoint URL and API key above.") as "Provider endpoint (legacy)", still editable, with the help
+  that it wins over Endpoint URL and API key when set (the LlmQuery@1 precedence). A tenant below 4.27.0 shows no
+  Endpoint URL field (the Studio skips an absent attribute). The Studio fallback copy follows the same labels, help
+  texts and rules (it has no sections, so ProviderEndpoint is its last field); `entity-forms-seed-1.8.1.snapshot.ts`
+  replaces the 1.7.0 one. 1.7.0 and 1.8.0 were never released: 1.8.1 superseded them on the same feature branch
+  before the merge.
+  Temperature keeps the CK default 0.1 and gets the help "Default 0.1. Newer Claude models reject a temperature;
+  LlmQuery then retries without it. Leave as is unless you need another value." (LlmQuery@1 asks once more without
+  a refused temperature.) Removing the CK default needs System.Communication 5.0.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply

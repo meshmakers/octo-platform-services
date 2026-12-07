@@ -16,7 +16,8 @@ $schema: https://schemas.meshmakers.cloud/runtime-model.schema.json
 # 5x = tenant forms (1.2.0, AB#5524), 6x = runtime-object detail forms (1.3.0, AB#5547; Helm picker display
 # attributes since 1.4.0; 64 = form-deployment-site since 1.5.0, AB#5884; form-adapter and form-application get the
 # "Resources" section (CpuRequest/CpuLimit/MemoryRequest/MemoryLimit, System.Communication 4.10.0) in 1.6.0, AB#7421;
-# 1.7.0 reworks form-ai-configuration: optional ApiKey, ProviderEndpoint field, help texts, Temperature 0–1).
+# 1.7.0 reworks form-ai-configuration: optional ApiKey, ProviderEndpoint field, help texts, Temperature 0–1;
+# 1.8.1 adds its "Endpoint URL" field (BaseUrl, System.Communication 4.27.0) and moves ProviderEndpoint to "Legacy").
 #
 # System.Communication 3.x / 4.x (1.5.0, AB#5884): 4.0.0 renamed Pool -> DeploymentSite and
 # Manages/ManagedBy -> Hosts/HostedBy. The adapter and application forms carry BOTH reference
@@ -1627,11 +1628,12 @@ entities:
   # ---------------------------------------------------------------------------
   # AI configuration — provider credentials and default model, referenced by pipeline nodes
   # via ApiKeyConfigurationName. Several named configurations per tenant are valid, so this
-  # is a list, not a singleton (deviation from concept §5.10 wave 4, AB#5524). ApiKey and
-  # ProviderEndpoint are write-only Secrets and both optional: the CK says "set either ApiKey
-  # or ProviderEndpoint, not both". The form cannot enforce that rule (a cross-field rule is
-  # host code, and a stored secret has no value in the form), so the help texts state it.
-  # Temperature stops at 1: the LlmQuery engine ignores larger values from an AiConfiguration.
+  # is a list, not a singleton (deviation from concept §5.10 wave 4, AB#5524). The endpoint is
+  # the plain optional "Endpoint URL" (BaseUrl, 1.8.1) next to the write-only, optional ApiKey,
+  # like the other configuration types; empty = the Anthropic default endpoint. The sealed
+  # ProviderEndpoint Secret stays editable in the collapsed "Legacy" section (it wins when set).
+  # Temperature stops at 1: the LlmQuery engine ignores larger values from an AiConfiguration. Its
+  # help (1.8.1) explains the CK default 0.1 and LlmQuery's retry without a refused temperature.
   # ---------------------------------------------------------------------------
   - rtId: '670300000000000000000040'
     ckTypeId: System.UI/EntityForm
@@ -1658,6 +1660,13 @@ entities:
           - { id: System.UI/EntityFormSection.Title, value: "Model defaults" }
           - { id: System.UI/EntityFormSection.Order, value: 1 }
           - { id: System.UI/EntityFormSection.Columns, value: 2 }
+        - ckRecordId: System.UI/EntityFormSection
+          attributes:
+          - { id: System.UI/EntityFormSection.Key, value: "legacy" }
+          - { id: System.UI/EntityFormSection.Title, value: "Legacy" }
+          - { id: System.UI/EntityFormSection.Description, value: "Kept for compatibility, not recommended: use Endpoint URL and API key above." }
+          - { id: System.UI/EntityFormSection.Order, value: 2 }
+          - { id: System.UI/EntityFormSection.Collapsed, value: true }
       - id: System.UI/EntityForm.Fields
         value:
         - ckRecordId: System.UI/EntityFormField
@@ -1676,20 +1685,20 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "api" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "API key" }
-          - { id: System.UI/EntityFormField.Help, value: "Key for the provider's default endpoint. Set either the API key or the provider endpoint, not both." }
+          - { id: System.UI/EntityFormField.Help, value: "Key sent to the Endpoint URL, or to the Anthropic default endpoint when the Endpoint URL is empty. Leave empty for a keyless local model (e.g. Ollama)." }
           - { id: System.UI/EntityFormField.Editor, value: "password" }
           - { id: System.UI/EntityFormField.Required, value: false }
           - { id: System.UI/EntityFormField.Secret, value: true }
         - ckRecordId: System.UI/EntityFormField
           attributes:
-          - { id: System.UI/EntityFormField.AttributePath, value: "ProviderEndpoint" }
+          - { id: System.UI/EntityFormField.AttributePath, value: "BaseUrl" }
           - { id: System.UI/EntityFormField.SectionKey, value: "api" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
-          - { id: System.UI/EntityFormField.Label, value: "Provider endpoint (URL + key)" }
-          - { id: System.UI/EntityFormField.Help, value: "Endpoint of the AI provider and its key as one JSON value: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"}. apiKey may be empty for a keyless local endpoint. Set either the API key or the provider endpoint, not both." }
-          - { id: System.UI/EntityFormField.Editor, value: "password" }
+          - { id: System.UI/EntityFormField.Label, value: "Endpoint URL" }
+          - { id: System.UI/EntityFormField.Help, value: "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. http only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API." }
+          - { id: System.UI/EntityFormField.Placeholder, value: "https://openrouter.ai/api/v1" }
+          - { id: System.UI/EntityFormField.Editor, value: "url" }
           - { id: System.UI/EntityFormField.Required, value: false }
-          - { id: System.UI/EntityFormField.Secret, value: true }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "McpServerUrl" }
@@ -1724,11 +1733,21 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "model" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Temperature" }
-          - { id: System.UI/EntityFormField.Help, value: "0.0–1.0" }
+          - { id: System.UI/EntityFormField.Help, value: "Default 0.1. Newer Claude models reject a temperature; LlmQuery then retries without it. Leave as is unless you need another value." }
           - { id: System.UI/EntityFormField.Editor, value: "number" }
           - { id: System.UI/EntityFormField.Width, value: "half" }
           - { id: System.UI/EntityFormField.Min, value: 0 }
           - { id: System.UI/EntityFormField.Max, value: 1 }
+        - ckRecordId: System.UI/EntityFormField
+          attributes:
+          - { id: System.UI/EntityFormField.AttributePath, value: "ProviderEndpoint" }
+          - { id: System.UI/EntityFormField.SectionKey, value: "legacy" }
+          - { id: System.UI/EntityFormField.Order, value: 0 }
+          - { id: System.UI/EntityFormField.Label, value: "Provider endpoint (legacy)" }
+          - { id: System.UI/EntityFormField.Help, value: "Legacy, kept for compatibility; prefer Endpoint URL + API key. Endpoint and key as one JSON value: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"} (apiKey may be empty for a keyless local endpoint). If set, it wins over Endpoint URL and API key." }
+          - { id: System.UI/EntityFormField.Editor, value: "password" }
+          - { id: System.UI/EntityFormField.Required, value: false }
+          - { id: System.UI/EntityFormField.Secret, value: true }
       - id: System.UI/EntityForm.ListColumns
         value:
         - ckRecordId: System.UI/EntityFormColumn
