@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.6.0
+blueprintId: System.UI.EntityForms-1.8.7
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -34,6 +34,50 @@ description: |
   runtime attribute LastDeploymentWarning is listed hidden. The forms need no System.Communication dependency: the
   Studio resolver skips a field whose attribute the tenant's type does not have, so a tenant on System.Communication
   below 4.10.0 simply shows no Resources section.
+  1.7.0 reworks form-ai-configuration for the optional, sealed ProviderEndpoint Secret of
+  System.Communication/AiConfiguration: ApiKey is no longer required, ProviderEndpoint is its own
+  write-only field "Provider endpoint (URL + key)" with the JSON format as help text, AiModel is
+  labelled "Model ID", Temperature is limited to 0-1 (the LlmQuery engine ignores larger values
+  from an AiConfiguration), and MaxTokens and the MCP server URL get help texts. "Set either the API
+  key or the provider endpoint, not both" is a help text, not a rule: a form cannot check it.
+  1.8.1 adds the optional "Endpoint URL" field (BaseUrl, System.Communication 4.28.0, url editor) to
+  form-ai-configuration next to the API key, the way the other configuration types pair a plain endpoint
+  with a write-only key: empty = the Anthropic default endpoint, every other endpoint (OpenAI-compatible:
+  OpenRouter, Azure OpenAI/Foundry, Ollama) needs it, http only for localhost, and the pipeline node's
+  provider option must match the endpoint's API. ProviderEndpoint moves to the collapsed "Legacy"
+  section ("Provider endpoint (legacy)"); it stays editable and wins when set. A tenant below
+  System.Communication 4.28.0 simply shows no Endpoint URL field (the Studio skips an absent attribute).
+  1.8.1 also gives Temperature the help "Default 0.1. Newer Claude models reject a temperature; LlmQuery then retries without it. Leave as is unless you need another value."
+  1.8.3 adds form-mcp-configuration (System.Communication/McpConfiguration, 4.28.0; category "ai"): MCP server
+  endpoint URL (used as is), the identity (service account or write-only "Access token", "Allow caller delegation") and
+  the allowed tools ("Allow all tools" first, the
+  tool list below it, shown only while "Allow all tools" is off; empty list = no tools).
+  1.8.3 also reworks form-ai-configuration: the Name help names the node option apiKeyConfigurationName, the
+  Endpoint URL placeholder reads "Empty = Anthropic (api.anthropic.com)", Temperature takes 0–2 (Anthropic 0–1,
+  OpenAI-compatible 0–2), and McpServerUrl moves to the collapsed "Legacy" section as "MCP server URL (legacy)"
+  (used only when the node sets no mcpConfigurationNames).
+  1.8.4 aligns the helps of form-mcp-configuration with the mesh adapter: "Service account" (caller delegation
+  exchanges the caller's token through it), "Allow caller delegation" (off: service account or access token, neither
+  = no authentication; on: the caller's OctoMesh token, OctoMesh MCP server only) and "Allowed tool names" (empty =
+  no tools, the run warns; ignored while "Allow all tools" is on).
+  1.8.5 names every field of both forms precisely: the first section of each is "Connection"; AI form: "Model ID or
+  deployment name", "Max output tokens", "Provider endpoint JSON (legacy)", "MCP base URL (legacy)", the Legacy
+  section also points to MCP configurations, the API key help starts "Sent as API key to the Endpoint URL", the
+  Endpoint URL help says "Plain http is allowed only for localhost."; MCP form: the service account, access token,
+  delegation and tool list helps say what each value is used for ("Allowed tool names": empty = no tools, pipeline
+  runs then log a warning; the field is hidden while "Allow all tools" is on).
+  1.8.6 states the rules exactly: the MCP server URL help adds "https; http only for localhost." (the adapter
+  refuses any other URL before a call), the Endpoint URL and Provider endpoint JSON helps name LlmQuery@1
+  (AnthropicAiQuery@1 always uses the Anthropic default with the API key), the delegation help says that with
+  delegation off a node with identity "Caller" makes no MCP call to the server, and the Model ID and access token
+  helps are reworded.
+  1.8.7 checks the Endpoint URL (AI form) and the MCP server URL (MCP form) in the form with a Pattern: https://,
+  or http:// only to localhost, 127.0.0.1 or [::1] (optional port and path), no user info (@), query (?) or fragment
+  (#), the mesh adapter's rule for URLs that carry a credential as far as a regular expression can state it. The form
+  shows only a generic format message, so both helps name the rule. The delegation help says what delegation is for
+  (the node calls as the user who triggered the pipeline, with that user's rights), and "Allowed tool names" explains
+  the chip input (one name, then Enter) with the placeholder "Tool name, then Enter".
+  1.7.0 to 1.8.6 were never released: 1.8.7 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a
