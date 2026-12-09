@@ -1,5 +1,5 @@
 $schema: https://schemas.meshmakers.cloud/blueprint-meta.schema.json
-blueprintId: System.UI.EntityForms-1.8.6
+blueprintId: System.UI.EntityForms-1.8.7
 description: |
   Service-managed blueprint seeding the platform's System.UI/EntityForm entities
   (AB#5521) on every tenant. Ships "form-default" — the form on System/Entity with
@@ -71,7 +71,13 @@ description: |
   (AnthropicAiQuery@1 always uses the Anthropic default with the API key), the delegation help says that with
   delegation off a node with identity "Caller" makes no MCP call to the server, and the Model ID and access token
   helps are reworded.
-  1.7.0 to 1.8.5 were never released: 1.8.6 superseded them on the same feature branch before the merge.
+  1.8.7 checks the Endpoint URL (AI form) and the MCP server URL (MCP form) in the form with a Pattern: https://,
+  or http:// only to localhost, 127.0.0.1 or [::1] (optional port and path), no user info (@), query (?) or fragment
+  (#), the mesh adapter's rule for URLs that carry a credential as far as a regular expression can state it. The form
+  shows only a generic format message, so both helps name the rule. The delegation help says what delegation is for
+  (the node calls as the user who triggered the pipeline, with that user's rights), and "Allowed tool names" explains
+  the chip input (one name, then Enter) with the placeholder "Tool name, then Enter".
+  1.7.0 to 1.8.6 were never released: 1.8.7 superseded them on the same feature branch before the merge.
 
   Target types are referenced by their CK type id as a plain string
   (TargetCkTypeId), so this blueprint needs no System.Communication dependency; a

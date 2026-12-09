@@ -21,7 +21,9 @@ $schema: https://schemas.meshmakers.cloud/runtime-model.schema.json
 # 1.8.3 adds 43 = form-mcp-configuration (System.Communication/McpConfiguration, 4.28.0) and moves the AI form's
 # MCP server URL to "Legacy", Temperature 0–2; 1.8.4 aligns the MCP form's identity and tool helps with the adapter;
 # 1.8.5 names every field of the AI and MCP forms precisely, first sections "Connection"; 1.8.6 states the https
-# rule of the MCP server URL, which node uses the Endpoint URL and the delegation rule exactly).
+# rule of the MCP server URL, which node uses the Endpoint URL and the delegation rule exactly; 1.8.7 checks the
+# Endpoint URL and the MCP server URL with a Pattern (https, http only on loopback, no user info, query or
+# fragment), explains caller delegation and how to enter tool names).
 #
 # System.Communication 3.x / 4.x (1.5.0, AB#5884): 4.0.0 renamed Pool -> DeploymentSite and
 # Manages/ManagedBy -> Hosts/HostedBy. The adapter and application forms carry BOTH reference
@@ -1700,10 +1702,11 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "api" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Endpoint URL" }
-          - { id: System.UI/EntityFormField.Help, value: "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. Plain http is allowed only for localhost. The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API (LlmQuery@1; AnthropicAiQuery@1 always uses the Anthropic default with the API key)." }
+          - { id: System.UI/EntityFormField.Help, value: "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. Must start with https://; http:// only for localhost, 127.0.0.1 or [::1]. No user name (@), query (?) or fragment (#). The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API (LlmQuery@1; AnthropicAiQuery@1 always uses the Anthropic default with the API key)." }
           - { id: System.UI/EntityFormField.Placeholder, value: "Empty = Anthropic (api.anthropic.com)" }
           - { id: System.UI/EntityFormField.Editor, value: "url" }
           - { id: System.UI/EntityFormField.Required, value: false }
+          - { id: System.UI/EntityFormField.Pattern, value: '(?:https://[^\s/?#@]+|http://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?)(?:/[^\s?#@]*)?' }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "AiModel" }
@@ -2054,10 +2057,11 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "server" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "MCP server URL" }
-          - { id: System.UI/EntityFormField.Help, value: "Full URL of the MCP endpoint, e.g. https://<host>/<tenant>/mcp for the OctoMesh MCP server or https://mcp.deepwiki.com/mcp. https; http only for localhost." }
+          - { id: System.UI/EntityFormField.Help, value: "Full URL of the MCP endpoint, e.g. https://<host>/<tenant>/mcp for the OctoMesh MCP server or https://mcp.deepwiki.com/mcp. Must start with https://; http:// only for localhost, 127.0.0.1 or [::1]. No user name (@), query (?) or fragment (#)." }
           - { id: System.UI/EntityFormField.Placeholder, value: "https://<host>/<tenant>/mcp" }
           - { id: System.UI/EntityFormField.Editor, value: "url" }
           - { id: System.UI/EntityFormField.Required, value: true }
+          - { id: System.UI/EntityFormField.Pattern, value: '(?:https://[^\s/?#@]+|http://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?)(?:/[^\s?#@]*)?' }
         - ckRecordId: System.UI/EntityFormField
           attributes:
           - { id: System.UI/EntityFormField.AttributePath, value: "ServiceAccountConfigurationName" }
@@ -2081,7 +2085,7 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "identity" }
           - { id: System.UI/EntityFormField.Order, value: 2 }
           - { id: System.UI/EntityFormField.Label, value: "Allow caller delegation" }
-          - { id: System.UI/EntityFormField.Help, value: "Off: a node with identity \"Caller\" makes no MCP call to this server; other nodes use the service account or the access token set above (neither: no authentication). On: such a node calls with a delegated token exchanged through the service account above (OctoMesh MCP server only)." }
+          - { id: System.UI/EntityFormField.Help, value: "On: a pipeline node with identity \"Caller\" calls this MCP server as the user who triggered the pipeline, with that user's rights instead of the service account's. Needs the service account above (the user's token is exchanged through it); OctoMesh MCP server only. Off: such a node makes no MCP call to this server." }
           - { id: System.UI/EntityFormField.Editor, value: "toggle" }
           - { id: System.UI/EntityFormField.Default, value: "false" }
         - ckRecordId: System.UI/EntityFormField
@@ -2099,7 +2103,8 @@ entities:
           - { id: System.UI/EntityFormField.SectionKey, value: "tools" }
           - { id: System.UI/EntityFormField.Order, value: 1 }
           - { id: System.UI/EntityFormField.Label, value: "Allowed tool names" }
-          - { id: System.UI/EntityFormField.Help, value: "Tool names of the MCP server the nodes may use. Empty = no tools; pipeline runs then log a warning." }
+          - { id: System.UI/EntityFormField.Help, value: "The tools of the MCP server the nodes may use. Type one tool name and press Enter; repeat for each tool, e.g. resolve-library-id. Empty = no tools; pipeline runs then log a warning." }
+          - { id: System.UI/EntityFormField.Placeholder, value: "Tool name, then Enter" }
           - { id: System.UI/EntityFormField.VisibleWhen, value: "AllowAllTools=false" }
       - id: System.UI/EntityForm.ListColumns
         value:

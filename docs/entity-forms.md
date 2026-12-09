@@ -5,7 +5,7 @@ applies_to: src/SystemUiCkModel/Blueprints/System.UI.EntityForms/**
 
 # Entity forms
 
-## `System.UI.EntityForms` blueprint (1.8.6)
+## `System.UI.EntityForms` blueprint (1.8.7)
 
 `System.UI/EntityForm` (System.UI **2.8.0**, Minor, no migration; 2.9.0 adds
 `EntityFormField.ReferenceDisplayAttributes`, Minor, no migration — both shifted one minor up behind
@@ -168,8 +168,22 @@ configuration type (concept: `octo-frontend-refinery-studio/docs/concepts/studio
   above (OctoMesh MCP server only).". AI form: the Endpoint URL and Provider endpoint JSON helps end with
   "(LlmQuery@1; AnthropicAiQuery@1 always uses the Anthropic default with the API key)"; the model help reads "For
   example claude-sonnet-4-6; on Azure OpenAI/Foundry, the deployment name.".
-  The Studio's `entity-forms-seed-1.8.6.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.5 were never released:
-  1.8.6 superseded them on the same feature branch before the merge.
+- **1.8.7** checks the URLs in the form. The Endpoint URL (AI form) and the MCP server URL (MCP form) carry the
+  `Pattern` `(?:https://[^\s/?#@]+|http://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?)(?:/[^\s?#@]*)?`: https,
+  or http only to localhost, 127.0.0.1 or [::1] (optional port and path), no user info, query or fragment, the mesh
+  adapter's rule (`LlmBaseUrl`) as far as a regular expression can state it (the adapter also accepts every 127.x
+  address and upper-case schemes; the form does not). The Studio anchors a `Pattern` like Angular's
+  `Validators.pattern` (whole value), so a pattern with a top-level `|` must be wrapped in a group. A pattern
+  mismatch shows only the generic "The value does not match the expected format.", so both helps name the rule:
+  "Must start with https://; http:// only for localhost, 127.0.0.1 or [::1]. No user name (@), query (?) or fragment
+  (#).". "Allow caller delegation": "On: a pipeline node with identity "Caller" calls this MCP server as the user who
+  triggered the pipeline, with that user's rights instead of the service account's. Needs the service account above
+  (the user's token is exchanged through it); OctoMesh MCP server only. Off: such a node makes no MCP call to this
+  server.". "Allowed tool names": "The tools of the MCP server the nodes may use. Type one tool name and press Enter;
+  repeat for each tool, e.g. resolve-library-id. Empty = no tools; pipeline runs then log a warning.", placeholder
+  "Tool name, then Enter".
+  The Studio's `entity-forms-seed-1.8.7.snapshot.ts` replaces the 1.8.1 one. 1.7.0 to 1.8.6 were never released:
+  1.8.7 superseded them on the same feature branch before the merge.
 - **Naming.** `rtWellKnownName` = `form-<kebab-type>`, e.g. `form-sftp-configuration` (no colon).
 - **Tenant overrides.** A tenant customises a delivered form by creating its **own** `EntityForm` for the same
   `TargetCkTypeId` (empty `rtBlueprintSource`). Never edit a delivered `form-*` entity: a blueprint re-apply
