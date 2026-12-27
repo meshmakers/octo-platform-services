@@ -16,7 +16,7 @@ src/PlatformServices/
 ├── Configuration/ConfigureDistributionEventHubOptions.cs  # broker wiring for the tenant-event host
 ├── Services/DefaultConfigurationCreatorService.cs # tenant bootstrap: System.UI.* + TenantMode blueprints, System.Files install + default root
 ├── Program.cs                                     # Observability + CORS + RuntimeEngine + ServiceInfrastructure + blueprints
-├── Dockerfile                                     # mcr.microsoft.com/dotnet/aspnet:10.0-noble
+├── Dockerfile                                     # mcr.microsoft.com/dotnet/aspnet:11.0-resolute
 ├── appsettings.json
 ├── nlog.config
 └── Properties/launchSettings.json                 # 5024 http / 5025 https
